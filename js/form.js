@@ -32,6 +32,21 @@ var Form = (function () {
       '<select id="fSelTown">' + UI.opts(towns, cur.approx ? cur.machi : '') + '</select></div>';
   }
 
+  // 一覧ページ（検索結果）のURLか。1部屋のページでないと、クロコが数字を読めない
+  function isListUrl(u) {
+    if (!u) return false;
+    if (/suumo\.jp\/chintai\//.test(u)) return !/\/(jnc|bc)_\d+/.test(u);
+    if (/goohome\.jp\/chintai\//.test(u)) return !/\/chintai\/[a-z]+\/[\d]+-[\d]+\/?/.test(u);
+    return /\/list\/|[?&]page=/.test(u);
+  }
+  function urlWarn(u) {
+    var el = document.getElementById('fUrlWarn');
+    if (el) el.hidden = !isListUrl(u);
+  }
+  document.addEventListener('input', function (e) {
+    if (e.target.matches && e.target.matches('input[data-f="url"]')) urlWarn(e.target.value.trim());
+  });
+
   function html(b) {
     var isNew = !b.id, man = b.yachin ? Math.round(b.yachin / 100) / 100 : '';
     return '<div class="form-top"><button type="button" class="iconbtn" data-form="close" aria-label="閉じる">×</button>' +
@@ -40,6 +55,7 @@ var Form = (function () {
       '<div class="form-body">' +
       '<section class="fs"><h3>ページのURL</h3>' +
       '<input type="url" data-f="url" value="' + UI.esc(b.url || '') + '" placeholder="https://…（SUUMO・ホームズなどの物件ページ）">' +
+      '<p class="hint warn" id="fUrlWarn"' + (isListUrl(b.url) ? '' : ' hidden') + '>これは一覧（検索結果）のページのようです。部屋を1つ開いて、そのページで共有してください（一覧のURLでは数字を読めません）。</p>' +
       (isNew ? '<button type="button" class="btn wide" data-form="urlonly">URLだけで入れる（数字はクロコがあとで読む）</button>' +
         '<p class="hint">下の数字を自分で入れれば、すぐ地図と相場に出ます。</p>' : '') +
       '</section>' +
