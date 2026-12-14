@@ -14,6 +14,14 @@ var Settei = (function () {
     }
     html += '</div>';
 
+    // iPhone：インストールのボタンと「共有 → 家探し」が使えない（Safari のしくみ）。代わりのやり方を出す
+    if (/iPhone|iPad|iPod/.test(navigator.userAgent)) {
+      var home = navigator.standalone || matchMedia('(display-mode: standalone)').matches;
+      html += '<div class="card"><h2>iPhoneでの使い方</h2>' +
+        (home ? '' : '<p class="desc"><b>ホーム画面に置く</b>：Safari の下の共有ボタン（□に↑）→「ホーム画面に追加」。置いたあと、ホーム画面のアイコンから開いて、もう一度「合言葉を入れる」をしてください（ホーム画面のアプリは Safari と保存場所が別です）。</p>') +
+        '<p class="desc"><b>物件を入れる</b>：iPhoneは共有ボタンから「家探し」を選べません。物件ページで共有 →「コピー」→ 家探しの「＋」→ URLの欄に貼り付け →「URLだけで入れる」。</p></div>';
+    }
+
     html += '<div class="card"><h2>起点（ここから車で何分か）</h2>' +
       '<p class="desc">✓を付けた起点は、地図の色分け「実家の遠いほう」に入ります。</p>';
     if (S.kiten.length) {
