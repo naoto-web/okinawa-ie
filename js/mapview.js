@@ -2,7 +2,7 @@
 var MapView = (function () {
   var map = null, loaded = false, waitFns = [];
   var measure = 'bal', photoOn = false, pickFn = null;
-  var pins = [], kpins = [], tlabels = [];
+  var pins = [], kpins = [], tlabels = [], mpins = [];
   var EMPTY = { type: 'FeatureCollection', features: [] };
 
   function init() {
@@ -53,7 +53,7 @@ var MapView = (function () {
     });
     map.on('click', function (e) {
       var tg = e.originalEvent && e.originalEvent.target;
-      if (tg && tg.closest && tg.closest('.pin, .kpin')) return;
+      if (tg && tg.closest && tg.closest('.pin, .kpin, .mpin')) return;
       if (pickFn) { donePick([e.lngLat.lng, e.lngLat.lat]); return; }
       var f = map.queryRenderedFeatures(e.point, { layers: ['machi-fill'] });
       if (f.length) Machi.open(f[0].properties.key);
@@ -80,6 +80,7 @@ var MapView = (function () {
       drawLegend();
       drawPins();
       drawKiten();
+      drawMarks();
       drawTownLabels(souba);
     });
   }
@@ -121,6 +122,27 @@ var MapView = (function () {
     });
   }
 
+  // 2人が町に付けた評価を、町のまん中の下に「N◎ ひ○」で出す（メモだけなら📝）。押すと町のシート
+  function marked(key) {
+    var memo = Api.S.memo[key] || {};
+    return Object.keys(memo).filter(function (w) { return memo[w].m || memo[w].memo; });
+  }
+  function drawMarks() {
+    clear(mpins);
+    Object.keys(Api.S.memo).forEach(function (key) {
+      var t = Geo.town(key), ws = marked(key), memo = Api.S.memo[key];
+      if (!t || !ws.length) return;
+      var ms = ws.map(function (w) { return memo[w].m; });
+      var el = document.createElement('div');
+      el.className = 'mpin' + (ms.indexOf('◎') >= 0 ? ' good' : '') + (ms.every(function (m) { return m === '×'; }) ? ' bad' : '');
+      el.innerHTML = ws.map(function (w) {
+        return '<span>' + UI.esc((Api.name(w) || w).slice(0, 1)) + '<b>' + UI.esc(memo[w].m || '📝') + '</b></span>';
+      }).join('');
+      el.addEventListener('click', function (ev) { ev.stopPropagation(); Machi.open(key); });
+      mpins.push(new maplibregl.Marker({ element: el, anchor: 'top', offset: [0, 4] }).setLngLat(t.c).addTo(map));
+    });
+  }
+
   // 相場の色分けのときは、物件がある町に「町名 平均（件数）」を出す
   function drawTownLabels(souba) {
     clear(tlabels);
@@ -141,7 +163,8 @@ var MapView = (function () {
       var el = document.createElement('div');
       el.className = 'tlabel';
       el.textContent = t.n + ' ' + UI.man(souba[key].avg) + '（' + souba[key].n + '件）';
-      tlabels.push(new maplibregl.Marker({ element: el, anchor: 'top' }).setLngLat(t.c).addTo(map));
+      // 評価の印がある町は、印の下にずらす
+      tlabels.push(new maplibregl.Marker({ element: el, anchor: 'top', offset: [0, marked(key).length ? 30 : 0] }).setLngLat(t.c).addTo(map));
     });
     showLabels();
   }
