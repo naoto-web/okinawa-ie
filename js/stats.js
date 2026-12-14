@@ -47,9 +47,25 @@ var Stats = (function () {
     });
   }
 
-  // 色分けの値。measure＝'none'／'souba'（相場）／'bal'（✓の起点の遠いほう）／'k:起点id'
+  // ---- サイトの相場（不動産サイトの「家賃相場」ページの数字・市町村ごと）----
+  var SITE_COLS = ['1LDK', '2DK', '2LDK', '3LDK']; // 町くらべの表に並べる間取り
+  // 見る間取り。しぼり込みが「全部」のときは 2LDK（2人＋仕事部屋の目安）
+  function siteMadori() { return madori || '2LDK'; }
+  function siteOf(code) { return Api.S.site ? Api.S.site[code] : null; }
+  function siteVal(code, md) {
+    var s = siteOf(code), v = s && s.m ? s.m[md || siteMadori()] : null;
+    return v == null ? null : v;
+  }
+  function hasSite() { return !!Api.S.site && Object.keys(Api.S.site).length > 0; }
+  function siteName() {
+    var ks = Object.keys(Api.S.site || {});
+    return ks.length ? Api.S.site[ks[0]].site : '';
+  }
+
+  // 色分けの値。measure＝'none'／'souba'（自分たちの物件の相場）／'site'（サイトの相場）／'bal'（✓の起点の遠いほう）／'k:起点id'
   function value(measure, key, soubaMap) {
     if (measure === 'souba') return soubaMap[key] ? soubaMap[key].avg : null;
+    if (measure === 'site') return siteVal(key.split(':')[0]);
     var t = Api.S.jikan[key];
     if (!t) return null;
     if (measure === 'bal') {
@@ -69,18 +85,19 @@ var Stats = (function () {
   var YEN_STEPS = [[70000, '#4fbf85'], [90000, '#c3df74'], [110000, '#f4b860'], [1e12, '#ec8a78']];
   function color(measure, v) {
     if (v == null) return null;
-    var steps = measure === 'souba' ? YEN_STEPS : TIME_STEPS;
+    var steps = measure === 'souba' || measure === 'site' ? YEN_STEPS : TIME_STEPS;
     for (var i = 0; i < steps.length; i++) if (v <= steps[i][0]) return steps[i][1];
     return null;
   }
   function legend(measure) {
-    if (measure === 'souba') return [['#4fbf85', '〜7万'], ['#c3df74', '〜9万'], ['#f4b860', '〜11万'], ['#ec8a78', '11万超']];
+    if (measure === 'souba' || measure === 'site') return [['#4fbf85', '〜7万'], ['#c3df74', '〜9万'], ['#f4b860', '〜11万'], ['#ec8a78', '11万超']];
     if (measure === 'none') return [];
     return [['#4fbf85', '〜10分'], ['#a3d977', '〜20'], ['#e6dc6b', '〜30'], ['#f4b860', '〜40'], ['#ec8a78', '〜50'], ['#c56a92', '50分超']];
   }
 
   function measures() {
-    var out = [['bal', '実家の遠いほう（✓の起点）'], ['souba', '相場（月の合計）']];
+    var out = [['bal', '実家の遠いほう（✓の起点）'], ['souba', '相場（入れた物件）']];
+    if (hasSite()) out.push(['site', 'サイトの相場（市町村）']);
     Api.S.kiten.forEach(function (k) { out.push(['k:' + k.id, k.name + 'まで']); });
     out.push(['none', '色分けなし']);
     return out;
@@ -88,6 +105,7 @@ var Stats = (function () {
 
   return {
     LIMIT: LIMIT, MADORI: MADORI, total: total, mkey: mkey, byMachi: byMachi, byCity: byCity, machiByMadori: machiByMadori,
+    SITE_COLS: SITE_COLS, siteMadori: siteMadori, siteOf: siteOf, siteVal: siteVal, hasSite: hasSite, siteName: siteName,
     value: value, color: color, legend: legend, measures: measures,
     madori: function () { return madori; }, setMadori: function (m) { madori = m || ''; }
   };

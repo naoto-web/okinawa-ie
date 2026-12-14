@@ -6,6 +6,36 @@ var Machi = (function () {
   function timeOf(key, kid) { var t = Api.S.jikan[key]; return t && t[kid] != null ? t[kid] : null; }
   function balOf(key) { return Stats.value('bal', key, {}); }
 
+  // サイトの相場（市町村ごと）。町のシートには1行、町くらべには表で出す
+  function siteCell(v) { return v == null ? '<td class="na">—</td>' : '<td><b class="' + (v > Stats.LIMIT ? 'over' : '') + '">' + UI.man(v) + '</b></td>'; }
+  function siteNote() {
+    return '<p class="hint">' + UI.esc(Stats.siteName()) + 'の家賃相場ページの数字です（マンション・掲載中の物件から出したもの）。管理費・駐車場代を含むかは書かれていないので、月の合計はこれより高くなるつもりで見てください。</p>';
+  }
+  function siteLine(code, cityN) {
+    var s = Stats.siteOf(code);
+    if (!Stats.hasSite()) return '';
+    if (!s) return '<p class="info"><span class="k">サイトの相場</span>' + UI.esc(cityN) + 'は数字が載っていません</p>';
+    return '<h3 class="sec">サイトの相場 <small>' + UI.esc(cityN) + '全体・' + UI.esc(s.site) + '</small></h3>' +
+      '<table class="tbl"><tr>' + Stats.SITE_COLS.map(function (m) { return '<th>' + m + '</th>'; }).join('') + '</tr><tr>' +
+      Stats.SITE_COLS.map(function (m) { return siteCell(Stats.siteVal(code, m)); }).join('') + '</tr></table>' +
+      '<p class="hint">家賃だけの数字かもしれません（管理費・駐車場は別の見こみ）。<a href="' + UI.esc(s.url) + '" target="_blank" rel="noopener">元のページ</a>（' + UI.esc(s.at) + 'に読んだ）</p>';
+  }
+  function siteTable() {
+    if (!Stats.hasSite()) return '';
+    var md = Stats.madori(), cols = Stats.SITE_COLS.slice();
+    if (md && cols.indexOf(md) < 0) cols.push(md);
+    var key = Stats.siteMadori();
+    var cs = Geo.rangeCities().slice().sort(function (a, b) {
+      var va = Stats.siteVal(a.id, key), vb = Stats.siteVal(b.id, key);
+      return (va == null ? 1e12 : va) - (vb == null ? 1e12 : vb);
+    });
+    return '<h3 class="sec">サイトの相場 <small>市町村ごと・' + UI.esc(key) + 'が安い順</small></h3>' +
+      '<table class="tbl"><tr><th>市町村</th>' + cols.map(function (m) { return '<th>' + UI.esc(m) + '</th>'; }).join('') + '</tr>' +
+      cs.map(function (c) {
+        return '<tr><td>' + UI.esc(c.n) + '</td>' + cols.map(function (m) { return siteCell(Stats.siteVal(c.id, m)); }).join('') + '</tr>';
+      }).join('') + '</table>' + siteNote();
+  }
+
   function sheetHtml(t) {
     var me = Api.S.who, html = '';
     html += '<div class="mc-top"><b>' + UI.esc(t.n) + '</b>' + (t.y ? '<small>' + UI.esc(t.y) + '</small>' : '') +
@@ -24,6 +54,7 @@ var Machi = (function () {
     } else {
       html += '<p class="empty">この町の物件はまだ入っていません。</p>';
     }
+    html += siteLine(t.code, t.cityN);
 
     if (Api.S.kiten.length) {
       html += '<h3 class="sec">車の時間 <small>町のまん中から・渋滞なしの目安</small></h3><ul class="times">' + Api.S.kiten.map(function (k) {
@@ -89,7 +120,8 @@ var Machi = (function () {
     html += '<div class="filters in"><select id="kMadori">' + UI.opts([['', '間取り：全部']].concat(Stats.MADORI), Stats.madori()) + '</select>' +
       '<select id="kSort">' + UI.opts([['n', '件数が多い順'], ['yasui', '相場が安い順'], ['bal', '実家の遠いほうが近い順']], sort) + '</select></div>';
 
-    html += '<h3 class="sec">市町村ごとの相場</h3>';
+    html += siteTable();
+    html += '<h3 class="sec">入れた物件の相場 <small>市町村ごと・月の合計</small></h3>';
     var cs = Geo.rangeCities().filter(function (c) { return city[c.id]; });
     if (cs.length) {
       cs.sort(function (a, b) { return city[a.id].avg - city[b.id].avg; });

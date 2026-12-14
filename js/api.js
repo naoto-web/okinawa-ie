@@ -5,7 +5,7 @@
 var Api = (function () {
   var URL = 'https://script.google.com/macros/s/AKfycbxs3EKsHB9HJVqjbIh1jPOvXm7pbgAhiGtMSJpdEF7AtmYC0Z93lx4ewJRV5mm1OIJnEQ/exec';
   var key = null, fns = [];
-  var S = { who: '', people: {}, kiten: [], bukken: [], memo: {}, jikan: {}, time: '', url: '', err: '' };
+  var S = { who: '', people: {}, kiten: [], bukken: [], memo: {}, jikan: {}, site: {}, time: '', url: '', err: '' };
 
   function db() {
     return new Promise(function (ok, ng) {
@@ -56,7 +56,7 @@ var Api = (function () {
   }
 
   function apply(res) {
-    ['people', 'kiten', 'bukken', 'memo', 'jikan', 'time', 'url'].forEach(function (k) { if (res[k] !== undefined) S[k] = res[k]; });
+    ['people', 'kiten', 'bukken', 'memo', 'jikan', 'site', 'time', 'url'].forEach(function (k) { if (res[k] !== undefined) S[k] = res[k]; });
     if (res.who) S.who = res.who;
     S.err = '';
     keep();

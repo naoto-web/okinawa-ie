@@ -148,6 +148,7 @@ h3.sec small { font-weight: 400; color: #6b7785; font-size: 12px; margin-left: 4
 .mc-top b { font-size: 20px; }
 .mc-top small { color: #5b6777; font-size: 13px; }
 .mc-city { font-size: 13px; color: #46566a; }
+.tbl td.na { color: #a9b2bd; }
 .tbl { width: 100%; border-collapse: collapse; font-size: 14px; }
 .tbl th { text-align: left; font-size: 12px; color: #6b7785; font-weight: 600; padding: 3px 4px; border-bottom: 1px solid #dfe4ea; }
 .tbl td { padding: 6px 4px; border-bottom: 1px solid #edf0f3; white-space: nowrap; }

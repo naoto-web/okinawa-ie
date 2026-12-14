@@ -50,14 +50,38 @@ var Main = (function () {
     Machi.refreshOpen();
   });
 
+  // ---- 共有ボタンから来たURL（不動産サイトの物件ページで「共有 → 家探し」）----
+  // manifest の share_target が ?st=題名&sx=文&su=URL を付けて開く。URLは sx に入ってくることも多い
+  var shared = (function () {
+    var q = new URLSearchParams(location.search), all = [q.get('su'), q.get('sx'), q.get('st')].filter(Boolean).join(' ');
+    if (!all) return null;
+    q.delete('su'); q.delete('sx'); q.delete('st');
+    var rest = q.toString();
+    history.replaceState(null, '', location.pathname + (rest ? '?' + rest : ''));
+    var m = /https?:\/\/[^\s]+/.exec(all);
+    return m ? m[0] : '';
+  })();
+  var started = false;
+  function takeShared() {
+    if (shared == null || !geoReady || !started) return;
+    var url = shared;
+    shared = null;
+    if (!url) { UI.toast('共有された中にURLが見つかりませんでした'); return; }
+    if (!Api.hasKey()) { UI.toast('先に合言葉を入れてください（設定タブ）'); return; }
+    var had = Api.S.bukken.filter(function (b) { return b.url === url; })[0];
+    if (had) { UI.toast('この物件はもう入っています'); UI.show('list'); if (had.yachin) Bukken.open(had.id); return; }
+    Form.open(null, { url: url });
+  }
+
   Geo.load().then(function () {
     geoReady = true;
     MapView.init();
     fillSelects();
     MapView.refresh();
     if (!Api.hasKey()) UI.show('settei');
+    takeShared();
   }).catch(function (e) { UI.toast(String(e.message || e), 8000); });
-  Api.start().then(function () { if (geoReady && !Api.hasKey()) UI.show('settei'); });
+  Api.start().then(function () { started = true; if (geoReady && !Api.hasKey()) UI.show('settei'); takeShared(); });
 
   // アプリに戻ってきたら最新を読む（もう1人が入れた物件を出す）
   var lastLoad = Date.now();

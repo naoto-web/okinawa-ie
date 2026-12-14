@@ -79,7 +79,7 @@ var Geo = (function () {
     return { town: null, code: '', cityN: '' };
   }
 
-  function rangeCities() { return RANGE.map(function (c) { return { id: c, n: cityById[c].properties.n }; }); }
+  function rangeCities() { return RANGE.map(function (c) { return { id: c, n: cityById[c].properties.n, b: cityById[c].properties.b }; }); }
   function townsOf(code) { return towns.filter(function (t) { return t.code === code; }); }
   function rangeBounds() {
     var b = [180, 90, -180, -90];

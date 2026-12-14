@@ -77,10 +77,11 @@ var Form = (function () {
       '</div>';
   }
 
-  // b＝直す物件（なければ新しく足す）／preset＝{ town } この町に足す
+  // b＝直す物件（なければ新しく足す）／preset＝{ town } この町に足す・{ url } 共有ボタンから来たURL
   function open(b, preset) {
     cur = b ? JSON.parse(JSON.stringify(b)) : { st: '見本' };
     if (preset && preset.town) setTown(preset.town);
+    if (preset && preset.url) cur.url = preset.url;
     if (cur.approx && cur.city) cur.selCity = cur.city;
     UI.closeSheet();
     UI.$('form').innerHTML = html(cur);

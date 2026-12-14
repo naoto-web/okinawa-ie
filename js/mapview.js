@@ -87,7 +87,8 @@ var MapView = (function () {
     var lg = Stats.legend(measure), el = UI.$('legend');
     el.hidden = !lg.length;
     el.innerHTML = lg.map(function (x) { return '<span><i style="background:' + x[0] + '"></i>' + UI.esc(x[1]) + '</span>'; }).join('') +
-      (measure !== 'souba' && lg.length ? '<small>渋滞なしの目安</small>' : '');
+      (measure === 'site' ? '<small>' + UI.esc(Stats.siteName() + '・' + Stats.siteMadori()) + '</small>' :
+        measure !== 'souba' && lg.length ? '<small>渋滞なしの目安</small>' : '');
   }
 
   function clear(list) { list.splice(0).forEach(function (m) { m.remove(); }); }
@@ -122,6 +123,16 @@ var MapView = (function () {
   // 相場の色分けのときは、物件がある町に「町名 平均（件数）」を出す
   function drawTownLabels(souba) {
     clear(tlabels);
+    // サイトの相場のときは、市町村のまん中に「市町村名 金額」を出す
+    if (measure === 'site') {
+      Geo.rangeCities().forEach(function (c) {
+        var v = Stats.siteVal(c.id), el = document.createElement('div');
+        el.className = 'tlabel';
+        el.textContent = c.n + ' ' + (v == null ? '—' : UI.man(v));
+        tlabels.push(new maplibregl.Marker({ element: el, anchor: 'center' }).setLngLat([(c.b[0] + c.b[2]) / 2, (c.b[1] + c.b[3]) / 2]).addTo(map));
+      });
+      return;
+    }
     if (measure !== 'souba') return;
     Object.keys(souba).forEach(function (key) {
       var t = Geo.town(key);
@@ -134,7 +145,7 @@ var MapView = (function () {
     showLabels();
   }
   function showLabels() {
-    var on = map.getZoom() >= 11;
+    var on = measure === 'site' || map.getZoom() >= 11;
     tlabels.forEach(function (m) { m.getElement().style.display = on ? '' : 'none'; });
   }
 
