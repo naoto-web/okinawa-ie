@@ -72,7 +72,8 @@ var MapView = (function () {
       map.getSource('machi').setData({
         type: 'FeatureCollection',
         features: Geo.towns().map(function (t) {
-          var col = Stats.color(measure, Stats.value(measure, t.key, souba));
+          // ナシの市町村は、色分けに関係なく灰色
+          var col = Api.rankOf(t.code) === 'ナシ' ? '#7d8791' : Stats.color(measure, Stats.value(measure, t.key, souba));
           return { type: 'Feature', properties: { key: t.key, col: col || 'rgba(0,0,0,0)' }, geometry: t.geom };
         })
       });

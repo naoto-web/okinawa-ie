@@ -28,6 +28,15 @@ var Settei = (function () {
     html += '<div class="two"><button type="button" class="btn" data-set="kadd">起点を足す（地図で押す）</button>' +
       '<button type="button" class="btn" data-set="recalc">時間を計算し直す</button></div></div>';
 
+    html += '<div class="card"><h2>市町村のランク</h2>' +
+      '<p class="desc">2人で1つです。<b>本命</b>＝見本を先に集める／<b>あり</b>＝条件しだい／<b>ナシ</b>＝地図で灰色・見本は集めない。もう1回押すと外れます。</p>' +
+      '<ul class="rlist">' + Geo.rangeCities().map(function (c) {
+        var cur = Api.rankOf(c.id);
+        return '<li data-code="' + c.id + '" data-name="' + UI.esc(c.n) + '"><b>' + UI.esc(c.n) + '</b><span class="rbtns">' + ['本命', 'あり', 'ナシ'].map(function (r) {
+          return '<button type="button" data-rank="' + r + '" class="' + (cur === r ? 'on r-' + (r === '本命' ? 'a' : r === 'あり' ? 'b' : 'c') : '') + '">' + r + '</button>';
+        }).join('') + '</span></li>';
+      }).join('') + '</ul></div>';
+
     html += '<div class="card"><h2>このアプリについて</h2><p class="credit">' +
       '物件・評価・起点はスプレッドシートに保存されます（2人で同じものを見ます）。書きこみは電波があるときだけできます。<br>' +
       '車の時間は道路データから計算した「渋滞なし」の目安です。朝夕の時間はGoogleマップで確かめてください。<br>' +
@@ -47,6 +56,16 @@ var Settei = (function () {
   }
 
   UI.$('settei').addEventListener('click', function (e) {
+    var rb = e.target.closest('[data-rank]');
+    if (rb) {
+      var rli = rb.closest('li'), next = rb.classList.contains('on') ? '' : rb.dataset.rank;
+      rli.querySelectorAll('button').forEach(function (x) { x.disabled = true; });
+      Api.setRank(rli.dataset.code, rli.dataset.name, next).then(render, function (err) {
+        UI.toast('保存できませんでした：' + err.message, 6000);
+        render();
+      });
+      return;
+    }
     var b = e.target.closest('[data-set]');
     if (!b || b.type === 'checkbox') return;
     var a = b.dataset.set, li = b.closest('li'), id = li ? li.dataset.id : null;

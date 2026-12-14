@@ -8,6 +8,7 @@ var Machi = (function () {
 
   // サイトの相場（市町村ごと）。町のシートには1行、町くらべには表で出す
   function siteCell(v) { return v == null ? '<td class="na">—</td>' : '<td><b class="' + (v > Stats.LIMIT ? 'over' : '') + '">' + UI.man(v) + '</b></td>'; }
+  function rankChip(r) { return r ? '<span class="rk ' + (r === '本命' ? 'a' : r === 'あり' ? 'b' : 'c') + '">' + r + '</span>' : ''; }
   function siteNote() {
     return '<p class="hint">' + UI.esc(Stats.siteName()) + 'の家賃相場ページの数字です（マンション・掲載中の物件から出したもの）。管理費・駐車場代を含むかは書かれていないので、月の合計はこれより高くなるつもりで見てください。</p>';
   }
@@ -25,21 +26,25 @@ var Machi = (function () {
     var md = Stats.madori(), cols = Stats.SITE_COLS.slice();
     if (md && cols.indexOf(md) < 0) cols.push(md);
     var key = Stats.siteMadori();
+    var RO = { '本命': 0, 'あり': 1, '': 2, 'ナシ': 3 };
     var cs = Geo.rangeCities().slice().sort(function (a, b) {
+      var ra = RO[Api.rankOf(a.id)], rb = RO[Api.rankOf(b.id)];
+      if ((ra === 3) !== (rb === 3)) return ra - rb; // ナシは下へ
       var va = Stats.siteVal(a.id, key), vb = Stats.siteVal(b.id, key);
       return (va == null ? 1e12 : va) - (vb == null ? 1e12 : vb);
     });
     return '<h3 class="sec">サイトの相場 <small>市町村ごと・' + UI.esc(key) + 'が安い順</small></h3>' +
       '<table class="tbl"><tr><th>市町村</th>' + cols.map(function (m) { return '<th>' + UI.esc(m) + '</th>'; }).join('') + '</tr>' +
       cs.map(function (c) {
-        return '<tr><td>' + UI.esc(c.n) + '</td>' + cols.map(function (m) { return siteCell(Stats.siteVal(c.id, m)); }).join('') + '</tr>';
+        var r = Api.rankOf(c.id);
+        return '<tr class="' + (r === 'ナシ' ? 'nashi' : '') + '"><td>' + UI.esc(c.n) + rankChip(r) + '</td>' + cols.map(function (m) { return siteCell(Stats.siteVal(c.id, m)); }).join('') + '</tr>';
       }).join('') + '</table>' + siteNote();
   }
 
   function sheetHtml(t) {
     var me = Api.S.who, html = '';
     html += '<div class="mc-top"><b>' + UI.esc(t.n) + '</b>' + (t.y ? '<small>' + UI.esc(t.y) + '</small>' : '') +
-      '<span class="mc-city">' + UI.esc(t.cityN) + '</span></div>';
+      '<span class="mc-city">' + UI.esc(t.cityN) + rankChip(Api.rankOf(t.code)) + '</span></div>';
 
     var rows = Stats.machiByMadori(t.key);
     html += '<h3 class="sec">相場 <small>月の合計（家賃＋管理費＋駐車場）</small></h3>';

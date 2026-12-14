@@ -5,7 +5,7 @@
 var Api = (function () {
   var URL = 'https://script.google.com/macros/s/AKfycbxs3EKsHB9HJVqjbIh1jPOvXm7pbgAhiGtMSJpdEF7AtmYC0Z93lx4ewJRV5mm1OIJnEQ/exec';
   var key = null, fns = [];
-  var S = { who: '', people: {}, kiten: [], bukken: [], memo: {}, jikan: {}, site: {}, time: '', url: '', err: '' };
+  var S = { who: '', people: {}, kiten: [], bukken: [], memo: {}, jikan: {}, site: {}, rank: {}, time: '', url: '', err: '' };
 
   function db() {
     return new Promise(function (ok, ng) {
@@ -56,7 +56,7 @@ var Api = (function () {
   }
 
   function apply(res) {
-    ['people', 'kiten', 'bukken', 'memo', 'jikan', 'site', 'time', 'url'].forEach(function (k) { if (res[k] !== undefined) S[k] = res[k]; });
+    ['people', 'kiten', 'bukken', 'memo', 'jikan', 'site', 'rank', 'time', 'url'].forEach(function (k) { if (res[k] !== undefined) S[k] = res[k]; });
     if (res.who) S.who = res.who;
     S.err = '';
     keep();
@@ -96,6 +96,8 @@ var Api = (function () {
       emit();
     });
   }
+  function setRank(code, name, rank) { return call('setRank', { code: code, name: name, rank: rank }).then(apply); }
+  function rankOf(code) { return (S.rank || {})[code] || ''; }
   function saveKiten(k) { return call('saveKiten', { k: k }).then(apply); }
   function delKiten(id) { return call('delKiten', { id: id }).then(apply); }
   function recalc() { return call('recalc').then(function (r) { return load().then(function () { return r; }); }); }
@@ -134,6 +136,6 @@ var Api = (function () {
   return {
     S: S, start: start, load: load, onChange: onChange, hasKey: function () { return !!key; }, setKey: setKey, clearKey: clearKey,
     saveBukken: saveBukken, hyoka: hyoka, delBukken: delBukken, saveMemo: saveMemo, saveKiten: saveKiten, delKiten: delKiten,
-    recalc: recalc, name: name
+    recalc: recalc, name: name, setRank: setRank, rankOf: rankOf
   };
 })();

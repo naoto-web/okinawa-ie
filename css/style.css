@@ -149,6 +149,18 @@ h3.sec small { font-weight: 400; color: #6b7785; font-size: 12px; margin-left: 4
 .mc-top small { color: #5b6777; font-size: 13px; }
 .mc-city { font-size: 13px; color: #46566a; }
 .tbl td.na { color: #a9b2bd; }
+.tbl tr.nashi td, .tbl tr.nashi b { color: #a9b2bd; }
+.rk { display: inline-block; margin-left: 4px; padding: 0 5px; border-radius: 8px; font-size: 11px; font-weight: 600; vertical-align: 1px; }
+.rk.a { background: #ffe9c7; color: #9a5a00; }
+.rk.b { background: #e3f1f8; color: #0b6a8f; }
+.rk.c { background: #eceff2; color: #8a94a0; }
+.rlist { list-style: none; margin: 0; padding: 0; }
+.rlist li { display: flex; align-items: center; justify-content: space-between; padding: 6px 0; border-bottom: 1px solid #edf0f3; }
+.rbtns { display: flex; gap: 6px; }
+.rbtns button { min-width: 52px; padding: 7px 8px; border: 1px solid #cfd6de; border-radius: 8px; background: #fff; color: #44505c; font-size: 14px; }
+.rbtns button.on.r-a { background: #f4a732; border-color: #f4a732; color: #fff; font-weight: 700; }
+.rbtns button.on.r-b { background: #0b7fab; border-color: #0b7fab; color: #fff; font-weight: 700; }
+.rbtns button.on.r-c { background: #8a94a0; border-color: #8a94a0; color: #fff; font-weight: 700; }
 .tbl { width: 100%; border-collapse: collapse; font-size: 14px; }
 .tbl th { text-align: left; font-size: 12px; color: #6b7785; font-weight: 600; padding: 3px 4px; border-bottom: 1px solid #dfe4ea; }
 .tbl td { padding: 6px 4px; border-bottom: 1px solid #edf0f3; white-space: nowrap; }
