@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<meta name="robots" content="noindex">
+<title>沖縄の家探し</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="stylesheet" href="lib/maplibre-gl.css">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<div id="view-map" class="view view-map">
+  <div class="mapbar">
+    <label class="mb"><span>色分け</span><select id="selMeasure"></select></label>
+    <label class="mb"><span>間取り</span><select id="selMadori"></select></label>
+  </div>
+  <div class="mapwrap">
+    <div id="map"></div>
+    <div id="legend" class="legend" hidden></div>
+    <div class="mapbtns">
+      <button id="btnPhoto" class="chip" type="button">写真</button>
+      <button id="btnFit" class="chip" type="button">全体</button>
+    </div>
+    <div id="pickBar" class="pickbar" hidden>
+      <span id="pickText">場所を押してください</span>
+      <button id="btnPickCancel" class="btn small" type="button">やめる</button>
+    </div>
+  </div>
+</div>
+
+<div id="view-list" class="view" hidden>
+  <header class="top"><h1>物件</h1><span id="listCount" class="cnt"></span></header>
+  <div id="listFilter" class="filters"></div>
+  <main id="list" class="page"></main>
+</div>
+
+<div id="view-kurabe" class="view" hidden>
+  <header class="top"><h1>町くらべ</h1></header>
+  <main id="kurabe" class="page"></main>
+</div>
+
+<div id="view-settei" class="view" hidden>
+  <header class="top">
+    <h1>設定</h1>
+    <button id="btnInstall" class="btn small" type="button" hidden>アプリとしてインストール</button>
+  </header>
+  <main id="settei" class="page"></main>
+</div>
+
+<button id="fab" class="fab" type="button" aria-label="物件を足す">＋</button>
+
+<nav class="tabs">
+  <button type="button" data-tab="map" class="on"><i>🗺</i>地図</button>
+  <button type="button" data-tab="list"><i>📋</i>物件</button>
+  <button type="button" data-tab="kurabe"><i>🏘</i>町くらべ</button>
+  <button type="button" data-tab="settei"><i>⚙</i>設定</button>
+</nav>
+
+<div id="sheet" class="sheet" hidden>
+  <button id="sheetClose" class="iconbtn sheet-x" type="button" aria-label="閉じる">×</button>
+  <div id="sheetBody"></div>
+</div>
+
+<div id="form" class="modal" hidden></div>
+<div id="toast" class="toast" hidden></div>
+
+<script src="lib/maplibre-gl.js"></script>
+<script src="data/cities.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/api.js"></script>
+<script src="js/geo.js"></script>
+<script src="js/stats.js"></script>
+<script src="js/mapview.js"></script>
+<script src="js/bukken.js"></script>
+<script src="js/form.js"></script>
+<script src="js/machi.js"></script>
+<script src="js/settei.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>

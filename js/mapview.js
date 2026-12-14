@@ -1,0 +1,206 @@
+// mapview.js — 地図（MapLibre）。下地＝地理院の淡色地図、その上に町の区切り（色分け）・物件のピン・起点
+var MapView = (function () {
+  var map = null, loaded = false, waitFns = [];
+  var measure = 'bal', photoOn = false, pickFn = null;
+  var pins = [], kpins = [], tlabels = [];
+  var EMPTY = { type: 'FeatureCollection', features: [] };
+
+  function init() {
+    if (map) return;
+    var rb = Geo.rangeBounds();
+    map = new maplibregl.Map({
+      container: 'map',
+      style: {
+        version: 8,
+        sources: {
+          pale: { type: 'raster', tileSize: 256, minzoom: 5, maxzoom: 18, tiles: ['https://cyberjapandata.gsi.go.jp/xyz/pale/{z}/{x}/{y}.png'] },
+          photo: { type: 'raster', tileSize: 256, minzoom: 2, maxzoom: 18, tiles: ['https://cyberjapandata.gsi.go.jp/xyz/seamlessphoto/{z}/{x}/{y}.jpg'] },
+          city: { type: 'geojson', data: OKI.cities },
+          machi: { type: 'geojson', data: EMPTY }
+        },
+        layers: [
+          { id: 'sea', type: 'background', paint: { 'background-color': '#d7ebf7' } },
+          { id: 'pale', type: 'raster', source: 'pale' },
+          { id: 'photo', type: 'raster', source: 'photo', layout: { visibility: 'none' } },
+          { id: 'machi-fill', type: 'fill', source: 'machi', paint: { 'fill-color': ['to-color', ['get', 'col']], 'fill-opacity': 0.5 } },
+          {
+            id: 'machi-line', type: 'line', source: 'machi',
+            paint: { 'line-color': '#66758a', 'line-width': ['interpolate', ['linear'], ['zoom'], 9, 0.25, 13, 1.1] }
+          },
+          {
+            id: 'city-line', type: 'line', source: 'city',
+            paint: { 'line-color': '#3a4757', 'line-width': ['interpolate', ['linear'], ['zoom'], 8, 1, 13, 2.4] }
+          },
+          {
+            id: 'machi-sel', type: 'line', source: 'machi', filter: ['==', ['get', 'key'], ''],
+            paint: { 'line-color': '#0b7fab', 'line-width': 3.5 }
+          }
+        ]
+      },
+      bounds: [[rb[0], rb[1]], [rb[2], rb[3]]], fitBoundsOptions: { padding: 20 },
+      minZoom: 7, maxZoom: 18, dragRotate: false, pitchWithRotate: false, attributionControl: false
+    });
+    map.touchZoomRotate.disableRotation();
+    map.addControl(new maplibregl.AttributionControl({
+      compact: true,
+      customAttribution: '地図・写真：地理院タイル／町の区切り：国勢調査（Geoshape）／車の時間：© OpenStreetMap（OSRM）'
+    }), 'bottom-left');
+    var attrib = document.querySelector('#map .maplibregl-ctrl-attrib');
+    if (attrib) { attrib.classList.remove('maplibregl-compact-show'); attrib.removeAttribute('open'); }
+    map.on('load', function () {
+      loaded = true;
+      waitFns.splice(0).forEach(function (f) { f(); });
+    });
+    map.on('click', function (e) {
+      var tg = e.originalEvent && e.originalEvent.target;
+      if (tg && tg.closest && tg.closest('.pin, .kpin')) return;
+      if (pickFn) { donePick([e.lngLat.lng, e.lngLat.lat]); return; }
+      var f = map.queryRenderedFeatures(e.point, { layers: ['machi-fill'] });
+      if (f.length) Machi.open(f[0].properties.key);
+    });
+    map.on('zoom', showLabels);
+    map.on('error', function (e) { if (e && e.error) console.warn(e.error); });
+  }
+
+  function whenLoaded(f) { if (loaded) f(); else waitFns.push(f); }
+
+  // ---- 色分け・ピンを描き直す ----
+  function refresh() {
+    if (!map) return;
+    whenLoaded(function () {
+      var souba = Stats.byMachi();
+      map.getSource('machi').setData({
+        type: 'FeatureCollection',
+        features: Geo.towns().map(function (t) {
+          var col = Stats.color(measure, Stats.value(measure, t.key, souba));
+          return { type: 'Feature', properties: { key: t.key, col: col || 'rgba(0,0,0,0)' }, geometry: t.geom };
+        })
+      });
+      drawLegend();
+      drawPins();
+      drawKiten();
+      drawTownLabels(souba);
+    });
+  }
+
+  function drawLegend() {
+    var lg = Stats.legend(measure), el = UI.$('legend');
+    el.hidden = !lg.length;
+    el.innerHTML = lg.map(function (x) { return '<span><i style="background:' + x[0] + '"></i>' + UI.esc(x[1]) + '</span>'; }).join('') +
+      (measure !== 'souba' && lg.length ? '<small>渋滞なしの目安</small>' : '');
+  }
+
+  function clear(list) { list.splice(0).forEach(function (m) { m.remove(); }); }
+
+  function drawPins() {
+    clear(pins);
+    var same = {};
+    Api.S.bukken.forEach(function (b) {
+      if (b.lat == null || b.lng == null) return;
+      var t = Stats.total(b), el = document.createElement('div');
+      el.className = 'pin' + (!b.yachin ? ' wait' : t > Stats.LIMIT ? ' over' : '') + (b.st === '候補' ? ' cand' : '') + (b.approx ? ' approx' : '');
+      el.textContent = b.yachin ? String(Math.round(t / 1000) / 10) : '？';
+      el.addEventListener('click', function (ev) { ev.stopPropagation(); Bukken.open(b.id); });
+      // 同じ場所（町のまん中に置いた物件など）は少しずつずらして並べる
+      var k = b.lng + ',' + b.lat, n = same[k] || 0;
+      same[k] = n + 1;
+      var off = [((n % 4) - (n ? 1.5 : 0)) * 30, -Math.floor(n / 4) * 24];
+      pins.push(new maplibregl.Marker({ element: el, anchor: 'bottom', offset: off }).setLngLat([b.lng, b.lat]).addTo(map));
+    });
+  }
+
+  function drawKiten() {
+    clear(kpins);
+    Api.S.kiten.forEach(function (k) {
+      var el = document.createElement('div');
+      el.className = 'kpin';
+      el.textContent = '★' + k.name;
+      kpins.push(new maplibregl.Marker({ element: el, anchor: 'bottom' }).setLngLat([k.lng, k.lat]).addTo(map));
+    });
+  }
+
+  // 相場の色分けのときは、物件がある町に「町名 平均（件数）」を出す
+  function drawTownLabels(souba) {
+    clear(tlabels);
+    if (measure !== 'souba') return;
+    Object.keys(souba).forEach(function (key) {
+      var t = Geo.town(key);
+      if (!t) return;
+      var el = document.createElement('div');
+      el.className = 'tlabel';
+      el.textContent = t.n + ' ' + UI.man(souba[key].avg) + '（' + souba[key].n + '件）';
+      tlabels.push(new maplibregl.Marker({ element: el, anchor: 'top' }).setLngLat(t.c).addTo(map));
+    });
+    showLabels();
+  }
+  function showLabels() {
+    var on = map.getZoom() >= 11;
+    tlabels.forEach(function (m) { m.getElement().style.display = on ? '' : 'none'; });
+  }
+
+  function setMeasure(m) { measure = m; refresh(); }
+
+  // ---- 場所を選ぶ（物件・起点）----
+  function pick(text, at, fn) {
+    UI.show('map');
+    UI.closeSheet();
+    UI.$('pickText').textContent = text;
+    UI.$('pickBar').hidden = false;
+    UI.$('fab').hidden = true;
+    pickFn = fn;
+    if (at) whenLoaded(function () { map.easeTo({ center: at, zoom: Math.max(map.getZoom(), 14), duration: 300 }); });
+  }
+  function donePick(at) {
+    var f = pickFn;
+    pickFn = null;
+    UI.$('pickBar').hidden = true;
+    UI.$('fab').hidden = false;
+    if (f) f(at);
+  }
+  function cancelPick() { donePick(null); }
+
+  // 下のシートが開いているときは、シートにかくれない上のほうに映す
+  function sheetCover() {
+    var sh = UI.$('sheet');
+    if (sh.hidden) return 0;
+    return Math.min(sh.offsetHeight, map.getContainer().clientHeight * 0.7);
+  }
+  function focus(at, zoom) {
+    whenLoaded(function () {
+      map.resize();
+      map.easeTo({ center: at, zoom: Math.max(map.getZoom(), zoom || 14), duration: 400, offset: [0, -sheetCover() / 2] });
+    });
+  }
+  function fitTown(key) {
+    var t = Geo.town(key);
+    if (!t) return;
+    whenLoaded(function () {
+      map.resize();
+      map.fitBounds([[t.b[0], t.b[1]], [t.b[2], t.b[3]]], { padding: { top: 50, bottom: 24 + sheetCover(), left: 40, right: 40 }, maxZoom: 15, duration: 400 });
+    });
+  }
+  function selectTown(key) { whenLoaded(function () { map.setFilter('machi-sel', ['==', ['get', 'key'], key || '']); }); }
+  function fitAll() {
+    var b = Geo.rangeBounds();
+    whenLoaded(function () { map.resize(); map.fitBounds([[b[0], b[1]], [b[2], b[3]]], { padding: 20, duration: 400 }); });
+  }
+
+  function togglePhoto() {
+    photoOn = !photoOn;
+    whenLoaded(function () {
+      map.setLayoutProperty('photo', 'visibility', photoOn ? 'visible' : 'none');
+      map.setPaintProperty('machi-fill', 'fill-opacity', photoOn ? 0.3 : 0.5);
+      map.setPaintProperty('machi-line', 'line-color', photoOn ? '#ffffff' : '#66758a');
+      map.setPaintProperty('city-line', 'line-color', photoOn ? '#ffffff' : '#3a4757');
+    });
+    return photoOn;
+  }
+
+  function resize() { if (map) map.resize(); }
+
+  return {
+    init: init, refresh: refresh, setMeasure: setMeasure, measure: function () { return measure; },
+    pick: pick, cancelPick: cancelPick, picking: function () { return !!pickFn; },
+    focus: focus, fitTown: fitTown, selectTown: selectTown, fitAll: fitAll, togglePhoto: togglePhoto, resize: resize
+  };
+})();

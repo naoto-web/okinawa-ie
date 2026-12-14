@@ -1,0 +1,212 @@
+// bukken.js — 物件の一覧（📋タブ）と、1件のくわしい中身（下から出るシート）
+var Bukken = (function () {
+  var MARKS = ['◎', '○', '△', '×'];
+  var f = { limit: false, park: false, cand: false, city: '', sort: 'new' };
+
+  function byId(id) { return Api.S.bukken.find(function (b) { return b.id === id; }); }
+  function place(b) { return (b.machiN || '町不明') + (b.cityN ? '（' + b.cityN + '）' : ''); }
+
+  function timesHtml(t) {
+    if (!t) return '';
+    return Api.S.kiten.map(function (k) {
+      return t[k.id] == null ? '' : '<span class="tm">★' + UI.esc(k.name) + ' <b>' + t[k.id] + '</b>分</span>';
+    }).join('');
+  }
+  function marksHtml(h) {
+    if (!h) return '';
+    return Object.keys(h).filter(function (w) { return h[w].m; }).map(function (w) {
+      return '<span class="mk">' + UI.esc(Api.name(w).slice(0, 1)) + h[w].m + '</span>';
+    }).join('');
+  }
+  function balTime(b) {
+    var ks = Api.S.kiten.filter(function (k) { return k.bal; }), mx = -1;
+    if (!b.t || !ks.length) return 1e9;
+    for (var i = 0; i < ks.length; i++) { var v = b.t[ks[i].id]; if (v == null) return 1e9; if (v > mx) mx = v; }
+    return mx;
+  }
+
+  // ---- 一覧 ----
+  function filtered() {
+    var md = Stats.madori();
+    var list = Api.S.bukken.filter(function (b) {
+      if (md && b.madori !== md) return false;
+      if (f.limit && !(b.yachin && Stats.total(b) <= Stats.LIMIT)) return false;
+      if (f.park && !(Number(b.dai) > 0)) return false;
+      if (f.cand && b.st !== '候補') return false;
+      if (f.city && b.city !== f.city) return false;
+      return true;
+    });
+    var s = f.sort;
+    list.sort(function (a, b) {
+      if (s === 'yasui') return (Stats.total(a) || 1e12) - (Stats.total(b) || 1e12);
+      if (s === 'hiroi') return (Number(b.hirosa) || 0) - (Number(a.hirosa) || 0);
+      if (s === 'bal') return balTime(a) - balTime(b);
+      if (s.indexOf('k:') === 0) {
+        var id = s.slice(2);
+        return ((a.t || {})[id] == null ? 1e9 : a.t[id]) - ((b.t || {})[id] == null ? 1e9 : b.t[id]);
+      }
+      return String(b.at || '').localeCompare(String(a.at || ''));
+    });
+    return list;
+  }
+
+  function renderFilter() {
+    var sorts = [['new', '新しい順'], ['yasui', '安い順'], ['hiroi', '広い順'], ['bal', '実家の遠いほうが近い順']];
+    Api.S.kiten.forEach(function (k) { sorts.push(['k:' + k.id, k.name + 'に近い順']); });
+    var cities = [['', '市町村：全部']].concat(Geo.rangeCities().map(function (c) { return [c.id, c.n]; }));
+    UI.$('listFilter').innerHTML =
+      '<select id="fSort">' + UI.opts(sorts, f.sort) + '</select>' +
+      '<select id="fCity">' + UI.opts(cities, f.city) + '</select>' +
+      '<select id="fMadori">' + UI.opts([['', '間取り：全部']].concat(Stats.MADORI), Stats.madori()) + '</select>' +
+      '<button type="button" class="chip' + (f.limit ? ' on' : '') + '" data-f="limit">11万以下</button>' +
+      '<button type="button" class="chip' + (f.park ? ' on' : '') + '" data-f="park">駐車場あり</button>' +
+      '<button type="button" class="chip' + (f.cand ? ' on' : '') + '" data-f="cand">候補だけ</button>';
+  }
+
+  function rowHtml(b) {
+    var t = Stats.total(b), over = b.yachin && t > Stats.LIMIT;
+    var head = b.yachin ? '<b class="pr' + (over ? ' over' : '') + '">' + UI.man(t) + '</b>' : '<b class="pr wait">読み取り待ち</b>';
+    var spec = [b.madori, b.hirosa ? b.hirosa + '㎡' : '', Number(b.dai) > 0 ? '駐' + b.dai + '台' : ''].filter(Boolean).join('・');
+    return '<li data-id="' + UI.esc(b.id) + '"><div class="r1">' + head + '<span class="sp">' + UI.esc(spec) + '</span>' +
+      (b.st === '候補' ? '<span class="tag cand">候補</span>' : '') + '</div>' +
+      '<div class="r2">' + UI.esc(b.name ? b.name + '・' : '') + UI.esc(b.machiN || b.cityN ? place(b) : (b.site || 'URLだけ') + '・場所はまだ') + '</div>' +
+      '<div class="r3">' + timesHtml(b.t) + marksHtml(b.hyoka) + '</div></li>';
+  }
+
+  function render() {
+    renderFilter();
+    var list = filtered();
+    UI.$('listCount').textContent = list.length + '件' + (list.length !== Api.S.bukken.length ? '（全部で' + Api.S.bukken.length + '件）' : '');
+    UI.$('list').innerHTML = list.length
+      ? '<ul class="blist">' + list.map(rowHtml).join('') + '</ul>'
+      : '<p class="empty">' + (Api.S.bukken.length ? '条件に合う物件がありません。' : 'まだ物件がありません。右下の「＋」から入れます。') + '</p>';
+  }
+
+  // ---- 1件のくわしい中身 ----
+  function yn(label, v) { return v ? '<span class="yn ' + (v === 'あり' ? 'y' : v === 'なし' ? 'n' : '') + '">' + label + '：' + UI.esc(v) + '</span>' : ''; }
+
+  function detailHtml(b) {
+    var t = Stats.total(b), over = b.yachin && t > Stats.LIMIT, me = Api.S.who, html = '';
+    html += '<div class="bk-top"><span class="tag' + (b.st === '候補' ? ' cand' : '') + '">' + UI.esc(b.st || '見本') + '</span>' +
+      '<span class="bk-place">' + UI.esc(place(b)) + '</span></div>';
+    if (b.name) html += '<div class="bk-name">' + UI.esc(b.name) + '</div>';
+    if (b.yachin) {
+      var parts = ['家賃 ' + UI.man(b.yachin)];
+      if (Number(b.kanri) > 0) parts.push('管理費 ' + UI.comma(b.kanri) + '円');
+      if (Number(b.chusha) > 0) parts.push('駐車場 ' + UI.comma(b.chusha) + '円');
+      html += '<div class="bk-total' + (over ? ' over' : '') + '">' + UI.man(t) + '<small>／月</small></div>' +
+        '<div class="bk-parts">' + UI.esc(parts.join('＋')) + '</div>';
+      if (over) html += '<div class="bk-over">上限の11万を ' + UI.comma(t - Stats.LIMIT) + '円 こえる</div>';
+    } else {
+      html += '<div class="bk-wait">' + (b.yomi === '失敗' ? '⚠️ ページを読めませんでした。「直す」から手で入れてください。' : '⏳ 読み取り待ち（クロコがページを読んで数字を入れます）') + '</div>';
+    }
+    var year = Number(b.chiku), age = year ? new Date().getFullYear() - year : null;
+    var spec = [b.madori, b.hirosa ? b.hirosa + '㎡' : '', year ? year + '年築（築' + age + '年）' : '',
+      b.shurui, b.kai ? b.kai + '階' : '', b.dai !== undefined && b.dai !== '' ? '駐車 ' + b.dai + '台' : ''].filter(Boolean);
+    if (spec.length) html += '<div class="chips">' + spec.map(function (s) { return '<span>' + UI.esc(s) + '</span>'; }).join('') + '</div>';
+    var money = [b.shiki ? '敷金 ' + b.shiki : '', b.rei ? '礼金 ' + b.rei : ''].filter(Boolean).join('／');
+    if (money) html += '<p class="info">' + UI.esc(money) + '</p>';
+    var yns = yn('ひょいの作業部屋', b.heya_h) + yn('Naotoの仕事部屋', b.heya_n) + yn('エアコン', b.aircon) + yn('ガス', b.gas) +
+      yn('ネット無料', b.netfree) + yn('光回線', b.hikari) + yn('ペット', b.pet);
+    if (yns) html += '<div class="yns">' + yns + '</div>';
+    if (b.t && Api.S.kiten.length) {
+      html += '<h3 class="sec">車の時間 <small>渋滞なしの目安' + (b.approx ? '・町のまん中から' : '') + '</small></h3><ul class="times">' +
+        Api.S.kiten.map(function (k) {
+          var url = 'https://www.google.com/maps/dir/?api=1&origin=' + b.lat + ',' + b.lng + '&destination=' + k.lat + ',' + k.lng + '&travelmode=driving';
+          return '<li><span>★' + UI.esc(k.name) + '</span><b>' + (b.t[k.id] == null ? '—' : b.t[k.id] + '分') + '</b>' +
+            '<a href="' + url + '" target="_blank" rel="noopener">Googleマップ</a></li>';
+        }).join('') + '</ul>';
+    } else if (b.tErr) {
+      html += '<p class="info">⚠️ 車の時間を計算できませんでした（設定の「時間を計算し直す」）</p>';
+    }
+    if (b.memo) html += '<p class="memo">' + UI.esc(b.memo).replace(/\n/g, '<br>') + '</p>';
+
+    html += '<h3 class="sec">2人の評価</h3>';
+    Object.keys(b.hyoka || {}).forEach(function (w) {
+      if (w === me) return;
+      var h = b.hyoka[w];
+      html += '<div class="hy other"><span class="who">' + UI.esc(Api.name(w)) + '</span><b>' + UI.esc(h.m || '—') + '</b>' +
+        (h.memo ? '<span class="hm">' + UI.esc(h.memo) + '</span>' : '') + '</div>';
+    });
+    var mine = (b.hyoka || {})[me] || { m: '', memo: '' };
+    html += '<div class="hy mine" data-id="' + UI.esc(b.id) + '"><span class="who">' + UI.esc(Api.name(me) || '自分') + '</span>' +
+      '<div class="marks">' + MARKS.map(function (m) {
+        return '<button type="button" data-mark="' + m + '" class="' + (mine.m === m ? 'on' : '') + '">' + m + '</button>';
+      }).join('') + '</div>' +
+      '<textarea id="hyMemo" rows="2" placeholder="ひとことメモ（見た感想など）">' + UI.esc(mine.memo) + '</textarea>' +
+      '<button type="button" class="btn small" data-act="hyoka">評価を保存</button></div>';
+
+    html += '<div class="acts2">' +
+      (b.url ? '<a class="btn" href="' + UI.esc(b.url) + '" target="_blank" rel="noopener">元のページ</a>' : '') +
+      (b.lat != null ? '<button type="button" class="btn" data-act="map">地図で見る</button>' : '') +
+      '<button type="button" class="btn" data-act="edit">直す</button>' +
+      '<button type="button" class="btn danger" data-act="del">消す</button></div>';
+    html += '<p class="by">' + UI.esc(Api.name(b.by)) + 'が ' + UI.esc(String(b.at || '').slice(5, 16)) + ' に入れた' +
+      (b.site ? '・' + UI.esc(b.site) : '') + '</p>';
+    return '<div class="bk" data-id="' + UI.esc(b.id) + '">' + html + '</div>';
+  }
+
+  var openId = null;
+  function open(id) {
+    var b = byId(id);
+    if (!b) return;
+    openId = id;
+    UI.openSheet(detailHtml(b), 'bukken');
+    MapView.selectTown(Stats.mkey(b));
+  }
+  // データが変わったら、開いているシートも描き直す（書きかけのメモは残す）
+  function refreshOpen() {
+    if (UI.sheetIs() !== 'bukken' || !openId) return;
+    var b = byId(openId);
+    if (!b) { UI.closeSheet(); return; }
+    var ta = UI.$('hyMemo'), draft = ta ? ta.value : null, top = UI.$('sheet').scrollTop;
+    UI.openSheet(detailHtml(b), 'bukken');
+    if (draft != null && UI.$('hyMemo')) UI.$('hyMemo').value = draft;
+    UI.$('sheet').scrollTop = top;
+  }
+
+  document.addEventListener('click', function (e) {
+    var li = e.target.closest('.blist li');
+    if (li) { open(li.dataset.id); return; }
+    var chip = e.target.closest('#listFilter [data-f]');
+    if (chip) { f[chip.dataset.f] = !f[chip.dataset.f]; render(); return; }
+    var box = e.target.closest('.bk');
+    if (!box) return;
+    var b = byId(box.dataset.id);
+    if (!b) return;
+    var mk = e.target.closest('[data-mark]');
+    if (mk) {
+      var was = mk.classList.contains('on');
+      box.querySelectorAll('[data-mark]').forEach(function (x) { x.classList.remove('on'); });
+      if (!was) mk.classList.add('on');
+      return;
+    }
+    var act = e.target.closest('[data-act]');
+    if (!act) return;
+    var a = act.dataset.act;
+    if (a === 'hyoka') {
+      var on = box.querySelector('[data-mark].on');
+      act.disabled = true;
+      Api.hyoka(b.id, on ? on.dataset.mark : '', UI.$('hyMemo').value.trim()).then(function () {
+        UI.toast('評価を保存しました');
+      }).catch(function (err) { UI.toast('保存できませんでした：' + err.message); act.disabled = false; });
+    } else if (a === 'map') {
+      UI.show('map');
+      UI.closeSheet();
+      MapView.focus([b.lng, b.lat], 15);
+    } else if (a === 'edit') {
+      Form.open(b);
+    } else if (a === 'del') {
+      if (!confirm('この物件を消します。よいですか？\n（シートには「消した」として残ります）')) return;
+      Api.delBukken(b.id).then(function () { UI.closeSheet(); UI.toast('消しました'); })
+        .catch(function (err) { UI.toast('消せませんでした：' + err.message); });
+    }
+  });
+  document.addEventListener('change', function (e) {
+    if (e.target.id === 'fSort') { f.sort = e.target.value; render(); }
+    else if (e.target.id === 'fCity') { f.city = e.target.value; render(); }
+    else if (e.target.id === 'fMadori') { Main.setMadori(e.target.value); }
+  });
+
+  return { render: render, open: open, refreshOpen: refreshOpen, byId: byId, rowHtml: rowHtml, place: place };
+})();
