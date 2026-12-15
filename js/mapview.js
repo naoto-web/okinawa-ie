@@ -59,6 +59,7 @@ var MapView = (function () {
       if (f.length) Machi.open(f[0].properties.key);
     });
     map.on('zoom', showLabels);
+    map.on('zoomend', spread);
     map.on('error', function (e) { if (e && e.error) console.warn(e.error); });
   }
 
@@ -97,7 +98,6 @@ var MapView = (function () {
 
   function drawPins() {
     clear(pins);
-    var same = {};
     Stats.shown().forEach(function (b) {
       if (b.lat == null || b.lng == null) return;
       // だれか1人でも×を付けた物件は地図に出さない（一覧には残る・12/16 Naoto）
@@ -110,11 +110,46 @@ var MapView = (function () {
         return UI.esc((Api.name(w) || w).slice(0, 1)) + UI.esc(h[w].m);
       }).join('') + '</span>' : '');
       el.addEventListener('click', function (ev) { ev.stopPropagation(); Bukken.open(b.id); });
-      // 同じ場所（町のまん中に置いた物件など）は少しずつずらして並べる
-      var k = b.lng + ',' + b.lat, n = same[k] || 0;
-      same[k] = n + 1;
-      var off = [((n % 4) - (n ? 1.5 : 0)) * 30, -Math.floor(n / 4) * 24];
-      pins.push(new maplibregl.Marker({ element: el, anchor: 'bottom', offset: off }).setLngLat([b.lng, b.lat]).addTo(map));
+      var mk = new maplibregl.Marker({ element: el, anchor: 'bottom' }).setLngLat([b.lng, b.lat]).addTo(map);
+      // ずらすときに場所を取る順：候補→評価済み→そのほか
+      mk._rank = b.st === '候補' ? 0 : ws.length ? 1 : 2;
+      pins.push(mk);
+    });
+    spread();
+  }
+
+  // 重なったピンを、押せるようにまわりの空いている所へずらす（12/16 Naoto「近すぎるとタップしづらい」）
+  // 画面の上での重なりを見るので、ズームを変えるたびにやり直す。遠くまで空きがなければ重ねたまま
+  function spread() {
+    if (!pins.length) return;
+    var boxes = [], R = 24, GAP = 3;
+    var order = pins.slice().sort(function (a, b) { return a._rank - b._rank; });
+    function hit(x, y, w, h) {
+      for (var i = 0; i < boxes.length; i++) {
+        var q = boxes[i];
+        if (x < q[0] + q[2] + GAP && x + w + GAP > q[0] && y < q[1] + q[3] + GAP && y + h + GAP > q[1]) return true;
+      }
+      return false;
+    }
+    order.forEach(function (m) {
+      // 地図のタブが隠れているときは大きさが0になる＝だいたいの大きさで計算（タブを開いたときに resize でやり直す）
+      var el = m.getElement(), w = el.offsetWidth || 44, h = el.offsetHeight || 22, p = map.project(m.getLngLat());
+      var tries = [[0, 0]];
+      for (var r = 1; r <= 4; r++) {
+        var n = 6 * r;
+        for (var k = 0; k < n; k++) {
+          var a = -Math.PI / 2 + 2 * Math.PI * k / n;
+          tries.push([Math.round(Math.cos(a) * r * R * 1.4), Math.round(Math.sin(a) * r * R)]);
+        }
+      }
+      var got = null;
+      for (var i = 0; i < tries.length; i++) {
+        var x = p.x + tries[i][0] - w / 2, y = p.y + tries[i][1] - h;
+        if (!hit(x, y, w, h)) { got = tries[i]; boxes.push([x, y, w, h]); break; }
+      }
+      if (!got) got = [0, 0];
+      m.setOffset(got);
+      el.classList.toggle('moved', got[0] !== 0 || got[1] !== 0);
     });
   }
 
@@ -237,7 +272,7 @@ var MapView = (function () {
     return photoOn;
   }
 
-  function resize() { if (map) map.resize(); }
+  function resize() { if (map) { map.resize(); if (loaded) spread(); } }
 
   return {
     init: init, refresh: refresh, setMeasure: setMeasure, measure: function () { return measure; },
