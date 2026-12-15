@@ -9,9 +9,15 @@ var Stats = (function () {
   function total(b) { return yen(b.yachin) + yen(b.kanri) + yen(b.chusha); }
   function mkey(b) { return b.city && b.machi ? b.city + ':' + b.machi : ''; }
 
+  // 画面に出す物件。月の合計が HIDE 以上のものはどこにも出さない（シートには残る）＝12/15 Naoto「15万以上は外す」
+  var HIDE = 150000;
+  function shown() {
+    return Api.S.bukken.filter(function (b) { return !(yen(b.yachin) && total(b) >= HIDE); });
+  }
+
   // 相場に数える物件（家賃が入っているもの・間取りのしぼり込みに合うもの）
   function samples() {
-    return Api.S.bukken.filter(function (b) { return yen(b.yachin) && (!madori || b.madori === madori); });
+    return shown().filter(function (b) { return yen(b.yachin) && (!madori || b.madori === madori); });
   }
 
   function summarize(list) {
@@ -39,7 +45,7 @@ var Stats = (function () {
   // 1つの町を、間取りごとに（町のシート用・間取りのしぼり込みは無視して全部出す）
   function machiByMadori(key) {
     var g = {};
-    Api.S.bukken.forEach(function (b) { if (mkey(b) === key && yen(b.yachin)) (g[b.madori || '間取り不明'] = g[b.madori || '間取り不明'] || []).push(b); });
+    shown().forEach(function (b) { if (mkey(b) === key && yen(b.yachin)) (g[b.madori || '間取り不明'] = g[b.madori || '間取り不明'] || []).push(b); });
     return Object.keys(g).sort(function (a, b) { return MADORI.indexOf(a) - MADORI.indexOf(b); }).map(function (m) {
       var s = summarize(g[m]);
       s.madori = m;
@@ -104,7 +110,7 @@ var Stats = (function () {
   }
 
   return {
-    LIMIT: LIMIT, MADORI: MADORI, total: total, mkey: mkey, byMachi: byMachi, byCity: byCity, machiByMadori: machiByMadori,
+    LIMIT: LIMIT, HIDE: HIDE, shown: shown, MADORI: MADORI, total: total, mkey: mkey, byMachi: byMachi, byCity: byCity, machiByMadori: machiByMadori,
     SITE_COLS: SITE_COLS, siteMadori: siteMadori, siteOf: siteOf, siteVal: siteVal, hasSite: hasSite, siteName: siteName,
     value: value, color: color, legend: legend, measures: measures,
     madori: function () { return madori; }, setMadori: function (m) { madori = m || ''; }

@@ -98,7 +98,7 @@ var MapView = (function () {
   function drawPins() {
     clear(pins);
     var same = {};
-    Api.S.bukken.forEach(function (b) {
+    Stats.shown().forEach(function (b) {
       if (b.lat == null || b.lng == null) return;
       var t = Stats.total(b), el = document.createElement('div');
       el.className = 'pin' + (!b.yachin ? ' wait' : t > Stats.LIMIT ? ' over' : '') + (b.st === '候補' ? ' cand' : '') + (b.approx ? ' approx' : '');

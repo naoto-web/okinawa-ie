@@ -28,7 +28,7 @@ var Bukken = (function () {
   // ---- 一覧 ----
   function filtered() {
     var md = Stats.madori();
-    var list = Api.S.bukken.filter(function (b) {
+    var list = Stats.shown().filter(function (b) {
       if (md && b.madori !== md) return false;
       if (f.limit && !(b.yachin && Stats.total(b) <= Stats.LIMIT)) return false;
       if (f.park && !(Number(b.dai) > 0)) return false;
@@ -75,11 +75,12 @@ var Bukken = (function () {
 
   function render() {
     renderFilter();
-    var list = filtered();
-    UI.$('listCount').textContent = list.length + '件' + (list.length !== Api.S.bukken.length ? '（全部で' + Api.S.bukken.length + '件）' : '');
+    var list = filtered(), all = Stats.shown().length, hid = Api.S.bukken.length - all;
+    UI.$('listCount').textContent = list.length + '件' + (list.length !== all ? '（全部で' + all + '件）' : '') +
+      (hid ? '・' + UI.man(Stats.HIDE) + '以上の' + hid + '件は出していません' : '');
     UI.$('list').innerHTML = list.length
       ? '<ul class="blist">' + list.map(rowHtml).join('') + '</ul>'
-      : '<p class="empty">' + (Api.S.bukken.length ? '条件に合う物件がありません。' : 'まだ物件がありません。右下の「＋」から入れます。') + '</p>';
+      : '<p class="empty">' + (all ? '条件に合う物件がありません。' : 'まだ物件がありません。右下の「＋」から入れます。') + '</p>';
   }
 
   // ---- 1件のくわしい中身 ----

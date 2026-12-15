@@ -88,7 +88,7 @@ var Machi = (function () {
       '<textarea id="mcMemo" rows="2" placeholder="この町のメモ（道の広さ・店・雰囲気など）">' + UI.esc(mine.memo) + '</textarea>' +
       '<button type="button" class="btn small" data-act="memo">評価を保存</button></div>';
 
-    var list = Api.S.bukken.filter(function (b) { return Stats.mkey(b) === t.key; });
+    var list = Stats.shown().filter(function (b) { return Stats.mkey(b) === t.key; });
     if (list.length) html += '<h3 class="sec">この町の物件（' + list.length + '件）</h3><ul class="blist">' + list.map(Bukken.rowHtml).join('') + '</ul>';
 
     html += '<div class="acts2"><button type="button" class="btn primary" data-act="add">この町に物件を足す</button>' +
