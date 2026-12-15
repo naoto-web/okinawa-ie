@@ -31,7 +31,7 @@ var Bukken = (function () {
     var list = Stats.shown().filter(function (b) {
       if (md && b.madori !== md) return false;
       if (f.limit && !(b.yachin && Stats.total(b) <= Stats.LIMIT)) return false;
-      if (f.park && !(Number(b.dai) > 0)) return false;
+      if (f.park && !(Number(b.dai) > 0 || Number(b.chusha) > 0)) return false;
       if (f.cand && b.st !== '候補') return false;
       if (f.city && b.city !== f.city) return false;
       return true;
