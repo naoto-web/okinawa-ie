@@ -93,6 +93,8 @@ h3.sec small { font-weight: 400; color: #6b7785; font-size: 12px; margin-left: 4
 .pin.wait { background: #8a96a3; }
 .pin.cand { border-color: #f5b301; box-shadow: 0 0 0 2px #f5b301, 0 1px 4px rgba(0,0,0,.35); }
 .pin.approx { border-style: dashed; }
+/* 評価済みのピン＝金額の右に「N◎ひ○」 */
+.pin .pm { margin-left: 4px; padding: 0 4px; border-radius: 7px; background: #fff; color: #1f2a37; font-size: 11px; }
 .kpin {
   background: #1f2a37; color: #fff; font-size: 11px; font-weight: 700; padding: 1px 7px; border-radius: 4px; white-space: nowrap;
   box-shadow: 0 1px 4px rgba(0,0,0,.35); pointer-events: none;
@@ -182,6 +184,11 @@ h3.sec small { font-weight: 400; color: #6b7785; font-size: 12px; margin-left: 4
 .blist li:last-child, .mlist li:last-child, .klist li:last-child { border-bottom: 0; }
 .blist li:active, .mlist li:active { background: #f4f7f9; }
 .r1 { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+/* 評価済みかどうか（一覧の右上） */
+.hyo { margin-left: auto; display: inline-flex; gap: 6px; font-size: 13px; font-weight: 700; padding: 1px 8px; border-radius: 10px; background: #e3f2ec; color: #1d6b4c; }
+.hyo.bad { background: #f6e3dc; color: #9a3f1c; }
+.hyo.none { background: #edf0f3; color: #8a96a3; font-weight: 400; font-size: 11px; }
+.blist li.rated { background: #fafcfb; }
 .pr { font-size: 18px; color: #0b6b90; }
 .pr.wait { font-size: 13px; color: #6b7785; }
 .nm { font-size: 16px; }

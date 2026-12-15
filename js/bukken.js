@@ -67,10 +67,13 @@ var Bukken = (function () {
     var t = Stats.total(b), over = b.yachin && t > Stats.LIMIT;
     var head = b.yachin ? '<b class="pr' + (over ? ' over' : '') + '">' + UI.man(t) + '</b>' : '<b class="pr wait">読み取り待ち</b>';
     var spec = [b.madori, b.hirosa ? b.hirosa + '㎡' : '', Number(b.dai) > 0 ? '駐' + b.dai + '台' : ''].filter(Boolean).join('・');
-    return '<li data-id="' + UI.esc(b.id) + '"><div class="r1">' + head + '<span class="sp">' + UI.esc(spec) + '</span>' +
-      (b.st === '候補' ? '<span class="tag cand">候補</span>' : '') + '</div>' +
+    // 評価済みかどうかを右上に（評価済み＝「N◎ ひ○」・まだ＝「未評価」）。×が付いたものは地図に出ない
+    var mk = marksHtml(b.hyoka);
+    var hy = mk ? '<span class="hyo' + (/×/.test(mk) ? ' bad' : '') + '">' + mk + '</span>' : '<span class="hyo none">未評価</span>';
+    return '<li data-id="' + UI.esc(b.id) + '" class="' + (mk ? 'rated' : '') + '"><div class="r1">' + head + '<span class="sp">' + UI.esc(spec) + '</span>' +
+      (b.st === '候補' ? '<span class="tag cand">候補</span>' : '') + hy + '</div>' +
       '<div class="r2">' + UI.esc(b.name ? b.name + '・' : '') + UI.esc(b.machiN || b.cityN ? place(b) : (b.site || 'URLだけ') + '・場所はまだ') + '</div>' +
-      '<div class="r3">' + timesHtml(b.t) + marksHtml(b.hyoka) + '</div></li>';
+      '<div class="r3">' + timesHtml(b.t) + (/×/.test(mk) ? '<span class="tm">×なので地図には出していません</span>' : '') + '</div></li>';
   }
 
   function render() {

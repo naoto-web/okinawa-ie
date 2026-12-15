@@ -100,9 +100,15 @@ var MapView = (function () {
     var same = {};
     Stats.shown().forEach(function (b) {
       if (b.lat == null || b.lng == null) return;
+      // だれか1人でも×を付けた物件は地図に出さない（一覧には残る・12/16 Naoto）
+      var h = b.hyoka || {}, ws = Object.keys(h).filter(function (w) { return h[w].m; });
+      if (ws.some(function (w) { return h[w].m === '×'; })) return;
       var t = Stats.total(b), el = document.createElement('div');
-      el.className = 'pin' + (!b.yachin ? ' wait' : t > Stats.LIMIT ? ' over' : '') + (b.st === '候補' ? ' cand' : '') + (b.approx ? ' approx' : '');
-      el.textContent = b.yachin ? String(Math.round(t / 1000) / 10) : '？';
+      el.className = 'pin' + (!b.yachin ? ' wait' : t > Stats.LIMIT ? ' over' : '') + (b.st === '候補' ? ' cand' : '') + (b.approx ? ' approx' : '') + (ws.length ? ' rated' : '');
+      // 評価済みは、金額の右に「N◎ひ○」
+      el.innerHTML = UI.esc(b.yachin ? String(Math.round(t / 1000) / 10) : '？') + (ws.length ? '<span class="pm">' + ws.map(function (w) {
+        return UI.esc((Api.name(w) || w).slice(0, 1)) + UI.esc(h[w].m);
+      }).join('') + '</span>' : '');
       el.addEventListener('click', function (ev) { ev.stopPropagation(); Bukken.open(b.id); });
       // 同じ場所（町のまん中に置いた物件など）は少しずつずらして並べる
       var k = b.lng + ',' + b.lat, n = same[k] || 0;
