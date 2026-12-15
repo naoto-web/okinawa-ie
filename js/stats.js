@@ -11,9 +11,17 @@ var Stats = (function () {
 
   // 画面に出す物件。月の合計が HIDE 以上のものはどこにも出さない（シートには残る）＝12/15 Naoto「15万以上は外す」
   var HIDE = 150000;
-  function shown() {
-    return Api.S.bukken.filter(function (b) { return !(yen(b.yachin) && total(b) >= HIDE); });
+  // 部屋が1つの間取りも出さない（寝室とNaotoの仕事部屋を分ける＝2LDKが下限・12/16 Naoto）。「候補」にしたものだけは出す
+  var HIDE_MADORI = ['1R', '1K', '1DK', '1LDK'];
+  function hidden(b) {
+    if (yen(b.yachin) && total(b) >= HIDE) return true;
+    return HIDE_MADORI.indexOf(b.madori) >= 0 && b.st !== '候補';
   }
+  function shown() {
+    return Api.S.bukken.filter(function (b) { return !hidden(b); });
+  }
+  // しぼり込みの選択肢（出さない間取りは並べない）
+  var MADORI_SHOWN = MADORI.filter(function (m) { return HIDE_MADORI.indexOf(m) < 0; });
 
   // 相場に数える物件（家賃が入っているもの・間取りのしぼり込みに合うもの）
   function samples() {
@@ -54,7 +62,7 @@ var Stats = (function () {
   }
 
   // ---- サイトの相場（不動産サイトの「家賃相場」ページの数字・市町村ごと）----
-  var SITE_COLS = ['1LDK', '2DK', '2LDK', '3LDK']; // 町くらべの表に並べる間取り
+  var SITE_COLS = ['2DK', '2LDK', '3LDK']; // 町くらべの表に並べる間取り
   // 見る間取り。しぼり込みが「全部」のときは 2LDK（2人＋仕事部屋の目安）
   function siteMadori() { return madori || '2LDK'; }
   function siteOf(code) { return Api.S.site ? Api.S.site[code] : null; }
@@ -110,7 +118,7 @@ var Stats = (function () {
   }
 
   return {
-    LIMIT: LIMIT, HIDE: HIDE, shown: shown, MADORI: MADORI, total: total, mkey: mkey, byMachi: byMachi, byCity: byCity, machiByMadori: machiByMadori,
+    LIMIT: LIMIT, HIDE: HIDE, shown: shown, MADORI: MADORI, MADORI_SHOWN: MADORI_SHOWN, total: total, mkey: mkey, byMachi: byMachi, byCity: byCity, machiByMadori: machiByMadori,
     SITE_COLS: SITE_COLS, siteMadori: siteMadori, siteOf: siteOf, siteVal: siteVal, hasSite: hasSite, siteName: siteName,
     value: value, color: color, legend: legend, measures: measures,
     madori: function () { return madori; }, setMadori: function (m) { madori = m || ''; }

@@ -57,7 +57,7 @@ var Bukken = (function () {
     UI.$('listFilter').innerHTML =
       '<select id="fSort">' + UI.opts(sorts, f.sort) + '</select>' +
       '<select id="fCity">' + UI.opts(cities, f.city) + '</select>' +
-      '<select id="fMadori">' + UI.opts([['', '間取り：全部']].concat(Stats.MADORI), Stats.madori()) + '</select>' +
+      '<select id="fMadori">' + UI.opts([['', '間取り：全部']].concat(Stats.MADORI_SHOWN), Stats.madori()) + '</select>' +
       '<button type="button" class="chip' + (f.limit ? ' on' : '') + '" data-f="limit">11万以下</button>' +
       '<button type="button" class="chip' + (f.park ? ' on' : '') + '" data-f="park">駐車場あり</button>' +
       '<button type="button" class="chip' + (f.cand ? ' on' : '') + '" data-f="cand">候補だけ</button>';
@@ -77,7 +77,7 @@ var Bukken = (function () {
     renderFilter();
     var list = filtered(), all = Stats.shown().length, hid = Api.S.bukken.length - all;
     UI.$('listCount').textContent = list.length + '件' + (list.length !== all ? '（全部で' + all + '件）' : '') +
-      (hid ? '・' + UI.man(Stats.HIDE) + '以上の' + hid + '件は出していません' : '');
+      (hid ? '・' + UI.man(Stats.HIDE) + '以上と1LDK以下の' + hid + '件は出していません' : '');
     UI.$('list').innerHTML = list.length
       ? '<ul class="blist">' + list.map(rowHtml).join('') + '</ul>'
       : '<p class="empty">' + (all ? '条件に合う物件がありません。' : 'まだ物件がありません。右下の「＋」から入れます。') + '</p>';

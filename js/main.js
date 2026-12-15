@@ -4,7 +4,7 @@ var Main = (function () {
     var ms = Stats.measures(), cur = MapView.measure();
     if (!ms.some(function (m) { return m[0] === cur; })) cur = 'bal';
     UI.$('selMeasure').innerHTML = UI.opts(ms, cur);
-    UI.$('selMadori').innerHTML = UI.opts([['', '全部']].concat(Stats.MADORI), Stats.madori());
+    UI.$('selMadori').innerHTML = UI.opts([['', '全部']].concat(Stats.MADORI_SHOWN), Stats.madori());
   }
 
   // 間取りのしぼり込みは、地図の相場・物件の一覧・町くらべで共通

@@ -122,7 +122,7 @@ var Machi = (function () {
 
   function render() {
     var souba = Stats.byMachi(), city = Stats.byCity(), html = '';
-    html += '<div class="filters in"><select id="kMadori">' + UI.opts([['', '間取り：全部']].concat(Stats.MADORI), Stats.madori()) + '</select>' +
+    html += '<div class="filters in"><select id="kMadori">' + UI.opts([['', '間取り：全部']].concat(Stats.MADORI_SHOWN), Stats.madori()) + '</select>' +
       '<select id="kSort">' + UI.opts([['n', '件数が多い順'], ['yasui', '相場が安い順'], ['bal', '実家の遠いほうが近い順']], sort) + '</select></div>';
 
     html += siteTable();
