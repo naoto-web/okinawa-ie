@@ -119,9 +119,14 @@ var MapView = (function () {
   }
 
   // 重なったピンを、押せるようにまわりの空いている所へずらす（12/16 Naoto「近すぎるとタップしづらい」）
+  // ずらすのは最大まで拡大したときだけ（Naoto「最大で大きくしたときに押せるぐらいでいい」）。それ以外は本当の場所のまま
   // 画面の上での重なりを見るので、ズームを変えるたびにやり直す。遠くまで空きがなければ重ねたまま
   function spread() {
     if (!pins.length) return;
+    if (map.getZoom() < map.getMaxZoom() - 0.5) {
+      pins.forEach(function (m) { m.setOffset([0, 0]); m.getElement().classList.remove('moved'); });
+      return;
+    }
     var boxes = [], R = 24, GAP = 3;
     var order = pins.slice().sort(function (a, b) { return a._rank - b._rank; });
     function hit(x, y, w, h) {
