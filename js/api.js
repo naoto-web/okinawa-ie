@@ -39,7 +39,10 @@ var Api = (function () {
   function onChange(f) { fns.push(f); }
   function keep() { put('cache', S).catch(function (e) { UI.toast('手元の写しを保存できません：' + e); }); }
 
-  function call(action, body) {
+  // サーバーで「ほかの保存の順番待ち」が時間切れになったときの印（API.gs の withLock_ と、古い言い方の両方）
+  // 時間切れのときは何も書かれていない＝もう1回送っても二重にならない（12/16 評価が保存できなかった件）
+  var BUSY = /混んでいます|ロックのタイムアウト|Lock timeout/i;
+  function call(action, body, tried) {
     if (!key) return Promise.reject(new Error('合言葉が未設定です（設定タブ）'));
     body = body || {};
     body.key = key;
@@ -50,6 +53,13 @@ var Api = (function () {
     }, function () {
       throw new Error('つながりません（電波を確かめてください）');
     }).then(function (res) {
+      if (!res.ok && BUSY.test(res.error || '')) {
+        if (!tried) {
+          UI.toast('混んでいるので、もう一度送っています…', 30000);
+          return new Promise(function (ok) { setTimeout(ok, 3000); }).then(function () { return call(action, body, true); });
+        }
+        throw new Error('混んでいました。少し待ってからもう一度押してください');
+      }
       if (!res.ok) throw new Error(res.error || '失敗');
       return res;
     });
