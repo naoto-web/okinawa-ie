@@ -151,10 +151,13 @@ var Bukken = (function () {
   }
 
   var openId = null;
+  // 押したけれどまだ保存していない評価の印（null＝さわっていない／''＝外した）。描き直しても消さない（12/16 Naoto「メモ欄を開くと評価が消える」）
+  var draftMark = null;
   function open(id) {
     var b = byId(id);
     if (!b) return;
     openId = id;
+    draftMark = null;
     UI.openSheet(detailHtml(b), 'bukken');
     MapView.selectTown(Stats.mkey(b));
   }
@@ -164,9 +167,15 @@ var Bukken = (function () {
     var b = byId(openId);
     if (!b) { UI.closeSheet(); return; }
     var ta = UI.$('hyMemo'), draft = ta ? ta.value : null, top = UI.$('sheet').scrollTop;
+    var focused = document.activeElement && document.activeElement.id === 'hyMemo';
     UI.openSheet(detailHtml(b), 'bukken');
     if (draft != null && UI.$('hyMemo')) UI.$('hyMemo').value = draft;
+    if (draftMark !== null) {
+      UI.$('sheetBody').querySelectorAll('[data-mark]').forEach(function (x) { x.classList.toggle('on', x.dataset.mark === draftMark); });
+    }
     UI.$('sheet').scrollTop = top;
+    // 書いている途中なら、キーボードを閉じさせない
+    if (focused && UI.$('hyMemo')) UI.$('hyMemo').focus({ preventScroll: true });
   }
 
   document.addEventListener('click', function (e) {
@@ -183,6 +192,7 @@ var Bukken = (function () {
       var was = mk.classList.contains('on');
       box.querySelectorAll('[data-mark]').forEach(function (x) { x.classList.remove('on'); });
       if (!was) mk.classList.add('on');
+      draftMark = was ? '' : mk.dataset.mark;
       return;
     }
     var act = e.target.closest('[data-act]');
@@ -191,7 +201,10 @@ var Bukken = (function () {
     if (a === 'hyoka') {
       var on = box.querySelector('[data-mark].on');
       act.disabled = true;
-      Api.hyoka(b.id, on ? on.dataset.mark : '', UI.$('hyMemo').value.trim()).then(function () {
+      var sentMark = on ? on.dataset.mark : '';
+      draftMark = sentMark;
+      Api.hyoka(b.id, sentMark, UI.$('hyMemo').value.trim()).then(function () {
+        draftMark = null;
         UI.toast('評価を保存しました');
       }).catch(function (err) { UI.toast('保存できませんでした：' + err.message); act.disabled = false; });
     } else if (a === 'map') {

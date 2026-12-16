@@ -100,16 +100,24 @@ var Machi = (function () {
     var t = Geo.town(key);
     if (!t) return;
     openKey = key;
+    draftMark = null;
     UI.openSheet(sheetHtml(t), 'machi');
     MapView.selectTown(key);
     if (fit) MapView.fitTown(key);
   }
+  // 押したけれどまだ保存していない評価の印（null＝さわっていない）。描き直しても消さない（物件のシートと同じ・12/16）
+  var draftMark = null;
   function refreshOpen() {
     if (UI.sheetIs() !== 'machi' || !openKey) return;
     var ta = UI.$('mcMemo'), draft = ta ? ta.value : null, top = UI.$('sheet').scrollTop;
+    var focused = document.activeElement && document.activeElement.id === 'mcMemo';
     UI.openSheet(sheetHtml(Geo.town(openKey)), 'machi');
     if (draft != null && UI.$('mcMemo')) UI.$('mcMemo').value = draft;
+    if (draftMark !== null) {
+      UI.$('sheetBody').querySelectorAll('[data-mark]').forEach(function (x) { x.classList.toggle('on', x.dataset.mark === draftMark); });
+    }
     UI.$('sheet').scrollTop = top;
+    if (focused && UI.$('mcMemo')) UI.$('mcMemo').focus({ preventScroll: true });
   }
 
   // ---- 町くらべ ----
@@ -179,6 +187,7 @@ var Machi = (function () {
       var was = mk.classList.contains('on');
       box.querySelectorAll('[data-mark]').forEach(function (x) { x.classList.remove('on'); });
       if (!was) mk.classList.add('on');
+      draftMark = was ? '' : mk.dataset.mark;
       return;
     }
     var act = e.target.closest('[data-act]');
@@ -186,7 +195,9 @@ var Machi = (function () {
     if (act.dataset.act === 'memo') {
       var on = box.querySelector('[data-mark].on');
       act.disabled = true;
+      draftMark = on ? on.dataset.mark : '';
       Api.saveMemo(key, t.cityN + ' ' + t.n, on ? on.dataset.mark : '', UI.$('mcMemo').value.trim()).then(function () {
+        draftMark = null;
         UI.toast('評価を保存しました');
       }).catch(function (err) { UI.toast('保存できませんでした：' + err.message); act.disabled = false; });
     } else if (act.dataset.act === 'add') {
