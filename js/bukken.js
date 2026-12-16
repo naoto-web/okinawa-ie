@@ -34,6 +34,7 @@ var Bukken = (function () {
       if (f.park && !(Number(b.dai) > 0 || Number(b.chusha) > 0)) return false;
       if (f.cand && b.st !== '候補') return false;
       if (f.city && b.city !== f.city) return false;
+      if (!Stats.hyoOk(b)) return false;
       return true;
     });
     var s = f.sort;
@@ -60,7 +61,30 @@ var Bukken = (function () {
       '<select id="fMadori">' + UI.opts([['', '間取り：全部']].concat(Stats.MADORI_SHOWN), Stats.madori()) + '</select>' +
       '<button type="button" class="chip' + (f.limit ? ' on' : '') + '" data-f="limit">11万以下</button>' +
       '<button type="button" class="chip' + (f.park ? ' on' : '') + '" data-f="park">駐車場あり</button>' +
-      '<button type="button" class="chip' + (f.cand ? ' on' : '') + '" data-f="cand">候補だけ</button>';
+      '<button type="button" class="chip' + (f.cand ? ' on' : '') + '" data-f="cand">候補だけ</button>' +
+      hyoHtml();
+  }
+
+  // 2人の評価でしぼる（地図の「評価」ボタンの中身と共通）。何も選ばない＝しぼらない
+  function hyoHtml() {
+    return '<div class="hyof">' + Stats.HYO_PEOPLE.map(function (p) {
+      return '<div class="hyrow"><span class="who">' + UI.esc(Api.name(p)) + '</span>' + Stats.HYO_MARKS.map(function (m) {
+        return '<button type="button" class="chip sm' + (Stats.hyoF[p].indexOf(m) >= 0 ? ' on' : '') + '" data-hp="' + p + '" data-hm="' + m + '">' +
+          (m === '未' ? '未評価' : m) + '</button>';
+      }).join('') + '</div>';
+    }).join('') + (Stats.hyoCount() ? '<button type="button" class="chip sm clr" data-hclear="1">評価のしぼり込みを外す</button>' : '') + '</div>';
+  }
+  function renderHyoPanel() {
+    var n = Stats.hyoCount(), btn = UI.$('btnHyo');
+    btn.textContent = n ? '評価 ' + n : '評価';
+    btn.classList.toggle('on', n > 0);
+    var pn = UI.$('hyoPanel');
+    if (!pn.hidden) pn.innerHTML = hyoHtml();
+  }
+  function hyoChanged() {
+    MapView.refresh();
+    if (UI.current() === 'list') render();
+    renderHyoPanel();
   }
 
   function rowHtml(b) {
@@ -183,6 +207,15 @@ var Bukken = (function () {
     if (li) { open(li.dataset.id); return; }
     var chip = e.target.closest('#listFilter [data-f]');
     if (chip) { f[chip.dataset.f] = !f[chip.dataset.f]; render(); return; }
+    var hp = e.target.closest('[data-hp]');
+    if (hp) { Stats.hyoToggle(hp.dataset.hp, hp.dataset.hm); hyoChanged(); return; }
+    if (e.target.closest('[data-hclear]')) { Stats.hyoClear(); hyoChanged(); return; }
+    if (e.target.closest('#btnHyo')) {
+      var pn = UI.$('hyoPanel');
+      pn.hidden = !pn.hidden;
+      renderHyoPanel();
+      return;
+    }
     var box = e.target.closest('.bk');
     if (!box) return;
     var b = byId(box.dataset.id);

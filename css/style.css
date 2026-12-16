@@ -66,7 +66,15 @@ h3.sec small { font-weight: 400; color: #6b7785; font-size: 12px; margin-left: 4
 }
 .mb { display: flex; align-items: center; gap: 4px; font-size: 12px; color: #5b6777; min-width: 0; }
 .mb:first-child { flex: 1.6; }
-.mb:last-child { flex: 1; }
+.mb:nth-child(2) { flex: 1; }
+#btnHyo { flex: none; padding: 6px 10px; }
+/* 評価でしぼる（地図のボタンの中・一覧のしぼり込みの下） */
+.hyopanel { position: absolute; top: 8px; left: 8px; right: 8px; z-index: 5; background: #fff; border-radius: 12px; padding: 8px 10px; box-shadow: 0 2px 10px rgba(0,0,0,.25); }
+.hyof { display: flex; flex-direction: column; gap: 6px; width: 100%; }
+.hyrow { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }
+.hyrow .who { width: 44px; font-size: 12px; font-weight: 700; color: #46566a; }
+.chip.sm { padding: 4px 10px; font-size: 14px; }
+.chip.clr { align-self: flex-start; font-size: 12px; color: #9a3f1c; }
 .mb span { flex: none; }
 .mb select, .filters select { flex: 1; min-width: 0; padding: 7px 6px; border: 1px solid #c9d1da; border-radius: 8px; background: #fff; font-size: 14px; color: #1f2a37; }
 .mapwrap { position: relative; flex: 1; min-height: 0; background: #d7ebf7; }

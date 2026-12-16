@@ -100,9 +100,10 @@ var MapView = (function () {
     clear(pins);
     Stats.shown().forEach(function (b) {
       if (b.lat == null || b.lng == null) return;
-      // だれか1人でも×を付けた物件は地図に出さない（一覧には残る・12/16 Naoto）
+      // だれか1人でも×を付けた物件は地図に出さない（一覧には残る・12/16 Naoto）。評価のしぼり込みで×を選んだときだけ出す
       var h = b.hyoka || {}, ws = Object.keys(h).filter(function (w) { return h[w].m; });
-      if (ws.some(function (w) { return h[w].m === '×'; })) return;
+      if (!Stats.hyoWantsX() && ws.some(function (w) { return h[w].m === '×'; })) return;
+      if (!Stats.hyoOk(b)) return;
       var t = Stats.total(b), el = document.createElement('div');
       el.className = 'pin' + (!b.yachin ? ' wait' : t > Stats.LIMIT ? ' over' : '') + (b.st === '候補' ? ' cand' : '') + (b.approx ? ' approx' : '') + (ws.length ? ' rated' : '');
       // 評価済みは、金額の右に「N◎ひ○」

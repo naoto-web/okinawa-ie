@@ -20,6 +20,23 @@ var Stats = (function () {
   function shown() {
     return Api.S.bukken.filter(function (b) { return !hidden(b); });
   }
+  // ---- 2人の評価でしぼる（地図と一覧で共通・12/16 Naoto「複数チェック・チェックなしも」）----
+  // hyoF[人] ＝ 選んだ印の一覧（'◎','○','△','×','未'＝まだ付けていない）。空＝その人ではしぼらない。2人とも選んだら両方に合うもの
+  var HYO_PEOPLE = ['naoto', 'hyoi'], HYO_MARKS = ['◎', '○', '△', '×', '未'];
+  var hyoF = { naoto: [], hyoi: [] };
+  function markOf(b, p) { var h = (b.hyoka || {})[p]; return h && h.m ? h.m : '未'; }
+  function hyoOk(b) {
+    return HYO_PEOPLE.every(function (p) { return !hyoF[p].length || hyoF[p].indexOf(markOf(b, p)) >= 0; });
+  }
+  function hyoToggle(p, m) {
+    var a = hyoF[p], i = a.indexOf(m);
+    if (i >= 0) a.splice(i, 1); else a.push(m);
+  }
+  function hyoClear() { hyoF.naoto = []; hyoF.hyoi = []; }
+  function hyoCount() { return hyoF.naoto.length + hyoF.hyoi.length; }
+  // ×を選んでいるときは、地図でも×の物件を出す（ふだんは×が1つでも付いたら地図に出さない）
+  function hyoWantsX() { return hyoF.naoto.indexOf('×') >= 0 || hyoF.hyoi.indexOf('×') >= 0; }
+
   // しぼり込みの選択肢（出さない間取りは並べない）
   var MADORI_SHOWN = MADORI.filter(function (m) { return HIDE_MADORI.indexOf(m) < 0; });
 
@@ -118,6 +135,7 @@ var Stats = (function () {
   }
 
   return {
+    HYO_PEOPLE: HYO_PEOPLE, HYO_MARKS: HYO_MARKS, hyoF: hyoF, hyoOk: hyoOk, hyoToggle: hyoToggle, hyoClear: hyoClear, hyoCount: hyoCount, hyoWantsX: hyoWantsX,
     LIMIT: LIMIT, HIDE: HIDE, shown: shown, MADORI: MADORI, MADORI_SHOWN: MADORI_SHOWN, total: total, mkey: mkey, byMachi: byMachi, byCity: byCity, machiByMadori: machiByMadori,
     SITE_COLS: SITE_COLS, siteMadori: siteMadori, siteOf: siteOf, siteVal: siteVal, hasSite: hasSite, siteName: siteName,
     value: value, color: color, legend: legend, measures: measures,
