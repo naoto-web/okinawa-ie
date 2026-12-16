@@ -4,6 +4,9 @@ var MapView = (function () {
   var measure = 'bal', photoOn = false, pickFn = null;
   var pins = [], kpins = [], tlabels = [], mpins = [];
   var EMPTY = { type: 'FeatureCollection', features: [] };
+  // お店の印は、このズームより大きくしたときだけ。出す・出さないはこのスマホに覚える（小さい設定なので localStorage）
+  var SHOP_ZOOM = 14, shopsOn = true;
+  try { shopsOn = localStorage.getItem('iesagashi_shops') !== '0'; } catch (e) { console.warn(e); }
 
   function init() {
     if (map) return;
@@ -16,7 +19,8 @@ var MapView = (function () {
           pale: { type: 'raster', tileSize: 256, minzoom: 5, maxzoom: 18, tiles: ['https://cyberjapandata.gsi.go.jp/xyz/pale/{z}/{x}/{y}.png'] },
           photo: { type: 'raster', tileSize: 256, minzoom: 2, maxzoom: 18, tiles: ['https://cyberjapandata.gsi.go.jp/xyz/seamlessphoto/{z}/{x}/{y}.jpg'] },
           city: { type: 'geojson', data: OKI.cities },
-          machi: { type: 'geojson', data: EMPTY }
+          machi: { type: 'geojson', data: EMPTY },
+          shops: { type: 'geojson', data: Shops.geojson() }
         },
         layers: [
           { id: 'sea', type: 'background', paint: { 'background-color': '#d7ebf7' } },
@@ -34,6 +38,15 @@ var MapView = (function () {
           {
             id: 'machi-sel', type: 'line', source: 'machi', filter: ['==', ['get', 'key'], ''],
             paint: { 'line-color': '#0b7fab', 'line-width': 3.5 }
+          },
+          // 近くのお店（大きくしたときだけ・「お店」ボタンで消せる）
+          {
+            id: 'shops', type: 'circle', source: 'shops', minzoom: SHOP_ZOOM, layout: { visibility: shopsOn ? 'visible' : 'none' },
+            paint: {
+              'circle-color': ['match', ['get', 'k'], 'c', Shops.color('c'), 's', Shops.color('s'), Shops.color('d')],
+              'circle-radius': ['interpolate', ['linear'], ['zoom'], SHOP_ZOOM, 4, 17, 7],
+              'circle-stroke-color': '#fff', 'circle-stroke-width': 1.5
+            }
           }
         ]
       },
@@ -43,7 +56,7 @@ var MapView = (function () {
     map.touchZoomRotate.disableRotation();
     map.addControl(new maplibregl.AttributionControl({
       compact: true,
-      customAttribution: '地図・写真：地理院タイル／町の区切り：国勢調査（Geoshape）／車の時間：© OpenStreetMap（OSRM）'
+      customAttribution: '地図・写真：地理院タイル／町の区切り：国勢調査（Geoshape）／車の時間・お店：© OpenStreetMap contributors'
     }), 'bottom-left');
     var attrib = document.querySelector('#map .maplibregl-ctrl-attrib');
     if (attrib) { attrib.classList.remove('maplibregl-compact-show'); attrib.removeAttribute('open'); }
@@ -55,10 +68,24 @@ var MapView = (function () {
       var tg = e.originalEvent && e.originalEvent.target;
       if (tg && tg.closest && tg.closest('.pin, .kpin, .mpin')) return;
       if (pickFn) { donePick([e.lngLat.lng, e.lngLat.lat]); return; }
+      // お店の印を押したら、名前を出す（押しやすいように少し広めに拾う）
+      if (shopsOn && map.getZoom() >= SHOP_ZOOM) {
+        var p = e.point, s = map.queryRenderedFeatures([[p.x - 8, p.y - 8], [p.x + 8, p.y + 8]], { layers: ['shops'] });
+        if (s.length) {
+          var sp = s[0].properties, at = s[0].geometry.coordinates;
+          var url = 'https://www.google.com/maps/search/?api=1&query=' + at[1] + ',' + at[0];
+          new maplibregl.Popup({ closeButton: false, offset: 8 }).setLngLat(at)
+            .setHTML('<div class="shoppop">' + UI.esc(Shops.label(sp.k)) + '<br><b>' + UI.esc(sp.n) + '</b><br><a href="' + url + '" target="_blank" rel="noopener">Googleマップ</a></div>')
+            .addTo(map);
+          return;
+        }
+      }
       var f = map.queryRenderedFeatures(e.point, { layers: ['machi-fill'] });
       if (f.length) Machi.open(f[0].properties.key);
     });
     map.on('zoom', showLabels);
+    map.on('zoom', shopKey);
+    shopKey();
     map.on('zoomend', spread);
     map.on('error', function (e) { if (e && e.error) console.warn(e.error); });
   }
@@ -272,6 +299,23 @@ var MapView = (function () {
     whenLoaded(function () { map.resize(); map.fitBounds([[b[0], b[1]], [b[2], b[3]]], { padding: 20, duration: 400 }); });
   }
 
+  // お店の印：ボタンの色と、色の見方（大きくしているときだけ）
+  function shopKey() {
+    UI.$('btnShops').classList.toggle('on', shopsOn);
+    var el = UI.$('shopKey'), show = shopsOn && map && map.getZoom() >= SHOP_ZOOM;
+    el.hidden = !show;
+    if (show && !el.innerHTML) {
+      el.innerHTML = Shops.KINDS.map(function (k) { return '<span><i style="background:' + k[3] + '"></i>' + k[2] + '</span>'; }).join('');
+    }
+  }
+  function toggleShops() {
+    shopsOn = !shopsOn;
+    try { localStorage.setItem('iesagashi_shops', shopsOn ? '1' : '0'); } catch (e) { console.warn(e); }
+    whenLoaded(function () { map.setLayoutProperty('shops', 'visibility', shopsOn ? 'visible' : 'none'); });
+    shopKey();
+    if (shopsOn && map.getZoom() < SHOP_ZOOM) UI.toast('地図を大きくすると、お店の印が出ます');
+  }
+
   function togglePhoto() {
     photoOn = !photoOn;
     whenLoaded(function () {
@@ -288,6 +332,6 @@ var MapView = (function () {
   return {
     init: init, refresh: refresh, setMeasure: setMeasure, measure: function () { return measure; },
     pick: pick, cancelPick: cancelPick, picking: function () { return !!pickFn; },
-    focus: focus, fitTown: fitTown, selectTown: selectTown, fitAll: fitAll, togglePhoto: togglePhoto, resize: resize
+    focus: focus, fitTown: fitTown, selectTown: selectTown, fitAll: fitAll, togglePhoto: togglePhoto, toggleShops: toggleShops, resize: resize
   };
 })();

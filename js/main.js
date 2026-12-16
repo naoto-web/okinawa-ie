@@ -37,6 +37,7 @@ var Main = (function () {
   UI.$('selMadori').addEventListener('change', function (e) { setMadori(e.target.value); });
   UI.$('btnFit').addEventListener('click', function () { MapView.fitAll(); });
   UI.$('btnPhoto').addEventListener('click', function () { UI.$('btnPhoto').classList.toggle('on', MapView.togglePhoto()); });
+  UI.$('btnShops').addEventListener('click', function () { MapView.toggleShops(); });
   UI.$('btnPickCancel').addEventListener('click', function () { MapView.cancelPick(); });
 
   // データが変わるたびに、地図・いまのタブ・開いているシートを描き直す
@@ -108,8 +109,8 @@ var Main = (function () {
   // ---- オフライン：sw.js が見たファイルの写しを取る。初めて開いた回は写しが残らないので、あとからもう1回取りにいく ----
   // 🔴画面のファイルを足したら、ここにも足す
   var SHELL = ['./', 'index.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'css/style.css',
-    'lib/maplibre-gl.css', 'lib/maplibre-gl.js', 'data/cities.js',
-    'js/ui.js', 'js/api.js', 'js/geo.js', 'js/stats.js', 'js/mapview.js', 'js/bukken.js', 'js/form.js', 'js/machi.js', 'js/settei.js', 'js/main.js'];
+    'lib/maplibre-gl.css', 'lib/maplibre-gl.js', 'data/cities.js', 'data/shops.js',
+    'js/ui.js', 'js/shops.js','js/api.js', 'js/geo.js', 'js/stats.js', 'js/mapview.js', 'js/bukken.js', 'js/form.js', 'js/machi.js', 'js/settei.js', 'js/main.js'];
   var isLocal = location.hostname === '127.0.0.1' || location.hostname === 'localhost';
   if ('serviceWorker' in navigator && (location.protocol === 'https:' || isLocal)) {
     navigator.serviceWorker.register('sw.js').then(function () {

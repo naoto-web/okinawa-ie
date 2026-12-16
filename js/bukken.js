@@ -147,6 +147,7 @@ var Bukken = (function () {
     } else if (b.tErr) {
       html += '<p class="info">⚠️ 車の時間を計算できませんでした（設定の「時間を計算し直す」）</p>';
     }
+    html += Shops.html(b);
     if (b.memo) html += '<p class="memo">' + UI.esc(b.memo).replace(/\n/g, '<br>') + '</p>';
 
     html += '<h3 class="sec">2人の評価</h3>';

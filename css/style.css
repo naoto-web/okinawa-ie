@@ -92,6 +92,14 @@ h3.sec small { font-weight: 400; color: #6b7785; font-size: 12px; margin-left: 4
 }
 .pickbar .btn { color: #1f2a37; flex: none; }
 .maplibregl-ctrl-attrib { font-size: 10px; }
+/* 近くのお店（地図の印の色の見方・押したときの名前） */
+.shopkey {
+  position: absolute; left: 8px; bottom: 34px; background: rgba(255,255,255,.94); border: 1px solid #d5dbe2; border-radius: 8px;
+  padding: 3px 8px; font-size: 11px; display: flex; gap: 8px;
+}
+.shopkey i { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 3px; vertical-align: -1px; }
+.shoppop { font-size: 13px; line-height: 1.5; }
+.shoppop b { font-size: 14px; }
 
 .pin {
   background: #0b7fab; color: #fff; font-size: 12px; font-weight: 700; padding: 1px 6px; border-radius: 10px; border: 2px solid #fff;
@@ -151,6 +159,15 @@ h3.sec small { font-weight: 400; color: #6b7785; font-size: 12px; margin-left: 4
 .times li span { flex: 1; min-width: 0; }
 .times li b { font-size: 16px; }
 .times li a { font-size: 12px; flex: none; }
+/* 物件のシートの「近くのお店」 */
+.shops { list-style: none; margin: 0; padding: 0; }
+.shops li { display: flex; gap: 10px; padding: 5px 0; border-bottom: 1px solid #edf0f3; font-size: 14px; line-height: 1.7; }
+.shops .sk { flex: none; width: 10em; font-size: 13px; color: #46566a; }
+.shops .sv { flex: 1; min-width: 0; }
+.shops .sv a { color: #1f2a37; text-decoration: none; border-bottom: 1px dotted #9aa7b4; }
+.shops .sv b { margin-left: 4px; color: #0b6b90; }
+.shops .na { color: #8a96a3; font-size: 13px; }
+h3.sec small b.warn { color: #b23c17; font-weight: 700; }
 .hy { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; padding: 6px 0; font-size: 14px; }
 .hy .who { font-size: 12px; color: #5b6777; min-width: 3.5em; }
 .hy.other b { font-size: 18px; }
@@ -259,8 +276,7 @@ h3.sec small { font-weight: 400; color: #6b7785; font-size: 12px; margin-left: 4
     border-top: 0; border-left: 1px solid #cfd6de; border-radius: 0; box-shadow: -4px 0 16px rgba(0,0,0,.10); padding: 18px 20px 28px;
   }
   /* 右の列が開いているときは、地図のボタン・一覧が右の列の下にかくれないようにずらす */
-  body:has(#sheet:not([hidden])) .mapbtns { right: calc(var(--panel) + 10px); }
-  body:has(#sheet:not([hidden])) .view:not(.view-map) { padding-right: var(--panel); }
+  body:has(#sheet:not([hidden])) .mapbtns { right: calc(var(--panel) + 10px); }  body:has(#sheet:not([hidden])) .view:not(.view-map) { padding-right: var(--panel); }
   body:has(#sheet:not([hidden])) .fab { right: calc(var(--panel) + 24px); }
   body:has(#sheet:not([hidden])) .toast { left: calc((100% + var(--side) - var(--panel)) / 2); }
 
