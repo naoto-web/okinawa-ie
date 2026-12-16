@@ -13,6 +13,9 @@ var UI = (function () {
     if (onShow[name]) onShow[name]();
   }
   function current() { return tab; }
+  // PCの並び（style.css の @media (min-width: 900px) と同じ境目）
+  var wideMq = window.matchMedia('(min-width: 900px)');
+  function wide() { return wideMq.matches; }
   function whenShown(name, f) { onShow[name] = f; }
   function rerender() { if (onShow[tab]) onShow[tab](); }
 
@@ -57,7 +60,7 @@ var UI = (function () {
   }
 
   return {
-    $: $, show: show, current: current, whenShown: whenShown, rerender: rerender, toast: toast, esc: esc, comma: comma, man: man,
+    $: $, show: show, current: current, wide: wide, whenShown: whenShown, rerender: rerender, toast: toast, esc: esc, comma: comma, man: man,
     openSheet: openSheet, closeSheet: closeSheet, sheetIs: sheetIs, opts: opts
   };
 })();

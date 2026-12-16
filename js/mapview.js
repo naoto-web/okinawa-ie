@@ -241,16 +241,18 @@ var MapView = (function () {
   }
   function cancelPick() { donePick(null); }
 
-  // 下のシートが開いているときは、シートにかくれない上のほうに映す
+  // シートが開いているときは、シートにかくれない所に映す（スマホ＝下から出る／PC＝右に出る）
   function sheetCover() {
     var sh = UI.$('sheet');
     if (sh.hidden) return 0;
+    if (UI.wide()) return Math.min(sh.offsetWidth, map.getContainer().clientWidth * 0.6);
     return Math.min(sh.offsetHeight, map.getContainer().clientHeight * 0.7);
   }
   function focus(at, zoom) {
     whenLoaded(function () {
       map.resize();
-      map.easeTo({ center: at, zoom: Math.max(map.getZoom(), zoom || 14), duration: 400, offset: [0, -sheetCover() / 2] });
+      var c = sheetCover(), off = UI.wide() ? [-c / 2, 0] : [0, -c / 2];
+      map.easeTo({ center: at, zoom: Math.max(map.getZoom(), zoom || 14), duration: 400, offset: off });
     });
   }
   function fitTown(key) {
@@ -258,7 +260,10 @@ var MapView = (function () {
     if (!t) return;
     whenLoaded(function () {
       map.resize();
-      map.fitBounds([[t.b[0], t.b[1]], [t.b[2], t.b[3]]], { padding: { top: 50, bottom: 24 + sheetCover(), left: 40, right: 40 }, maxZoom: 15, duration: 400 });
+      var c = sheetCover(), pad = UI.wide()
+        ? { top: 50, bottom: 40, left: 40, right: 40 + c }
+        : { top: 50, bottom: 24 + c, left: 40, right: 40 };
+      map.fitBounds([[t.b[0], t.b[1]], [t.b[2], t.b[3]]], { padding: pad, maxZoom: 15, duration: 400 });
     });
   }
   function selectTown(key) { whenLoaded(function () { map.setFilter('machi-sel', ['==', ['get', 'key'], key || '']); }); }
