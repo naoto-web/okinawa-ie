@@ -33,7 +33,7 @@ var Shops = (function () {
       }).join('<br>') : '<span class="na">' + meter(MAX_M) + '以内に見つかりません</span>';
       return '<li><span class="sk">' + k[1] + ' ' + k[2] + '</span><span class="sv">' + body + '</span></li>';
     }).join('');
-    return '<h3 class="sec">近くのお店 <small>直線の距離' + (b.approx ? '・<b class="warn">だいたいの場所（町のまん中）から測った目安</b>' : '') + '</small></h3>' +
+    return '<h3 class="sec">近くのお店 <small>直線の距離' + (b.approx ? '・<b class="warn">だいたいの場所（丁目か町のまん中）から測った目安</b>' : '') + '</small></h3>' +
       '<ul class="shops">' + rows + '</ul>' +
       '<p class="hint">地図のデータ（OpenStreetMap）にあるお店だけ。載っていない店や閉店した店もあります。</p>';
   }

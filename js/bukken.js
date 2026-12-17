@@ -138,7 +138,7 @@ var Bukken = (function () {
       yn('ネット無料', b.netfree) + yn('光回線', b.hikari) + yn('ペット', b.pet);
     if (yns) html += '<div class="yns">' + yns + '</div>';
     if (b.t && Api.S.kiten.length) {
-      html += '<h3 class="sec">車の時間 <small>渋滞なしの目安' + (b.approx ? '・町のまん中から' : '') + '</small></h3><ul class="times">' +
+      html += '<h3 class="sec">車の時間 <small>渋滞なしの目安' + (b.approx ? '・だいたいの場所（丁目か町のまん中）から' : '') + '</small></h3><ul class="times">' +
         Api.S.kiten.map(function (k) {
           var url = 'https://www.google.com/maps/dir/?api=1&origin=' + b.lat + ',' + b.lng + '&destination=' + k.lat + ',' + k.lng + '&travelmode=driving';
           return '<li><span>★' + UI.esc(k.name) + '</span><b>' + (b.t[k.id] == null ? '—' : b.t[k.id] + '分') + '</b>' +

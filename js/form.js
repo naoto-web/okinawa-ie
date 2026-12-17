@@ -22,7 +22,7 @@ var Form = (function () {
   function locHtml() {
     var s;
     if (cur.lat == null) s = '<b class="warn">まだ決めていません</b>';
-    else s = '<b>' + UI.esc((cur.cityN || '') + ' ' + (cur.machiN || '')) + '</b>' + (cur.approx ? '<small>（町のまん中・だいたいの場所）</small>' : '<small>（ピンを置いた場所）</small>');
+    else s = '<b>' + UI.esc((cur.cityN || '') + ' ' + (cur.machiN || '')) + '</b>' + (cur.approx ? '<small>（丁目か町のまん中・だいたいの場所）</small>' : '<small>（ピンを置いた場所）</small>');
     var cities = [['', '市町村を選ぶ']].concat(Geo.rangeCities().map(function (c) { return [c.id, c.n]; }));
     var towns = cur.selCity ? [['', '町を選ぶ']].concat(Geo.townsOf(cur.selCity).map(function (t) { return [t.id, t.n + (t.y ? '（' + t.y + '）' : '')]; })) : [['', '先に市町村']];
     return '<div class="loc-now">' + s + '</div>' +
