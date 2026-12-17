@@ -89,7 +89,7 @@ var Bukken = (function () {
 
   function rowHtml(b) {
     var t = Stats.total(b), over = b.yachin && t > Stats.LIMIT;
-    var head = b.yachin ? '<b class="pr' + (over ? ' over' : '') + '">' + UI.man(t) + '</b>' : '<b class="pr wait">読み取り待ち</b>';
+    var head = b.yachin ? '<b class="pr' + (over ? ' over' : '') + '">' + UI.man(t) + '</b>' : '<b class="pr wait">' + (b.yomi === '失敗' ? '読めず・手で入れる' : b.yomi === '待ち' ? '読み取り待ち' : '家賃なし') + '</b>';
     var spec = [b.madori, b.hirosa ? b.hirosa + '㎡' : '', Number(b.dai) > 0 ? '駐' + b.dai + '台' : ''].filter(Boolean).join('・');
     // 評価済みかどうかを右上に（評価済み＝「N◎ ひ○」・まだ＝「未評価」）。×が付いたものは地図に出ない
     var mk = marksHtml(b.hyoka);
@@ -126,7 +126,7 @@ var Bukken = (function () {
         '<div class="bk-parts">' + UI.esc(parts.join('＋')) + '</div>';
       if (over) html += '<div class="bk-over">上限の11万を ' + UI.comma(t - Stats.LIMIT) + '円 こえる</div>';
     } else {
-      html += '<div class="bk-wait">' + (b.yomi === '失敗' ? '⚠️ ページを読めませんでした。「直す」から手で入れてください。' : '⏳ 読み取り待ち（クロコがページを読んで数字を入れます）') + '</div>';
+      html += '<div class="bk-wait">' + (b.yomi === '失敗' ? '⚠️ ページを読めませんでした。「直す」から手で入れてください。' : '⏳ 読み取り待ち（毎日9時・21時ごろにクロコがページを読んで数字を入れます。PCが寝ていたら起きたとき）') + '</div>';
     }
     var year = Number(b.chiku), age = year ? new Date().getFullYear() - year : null;
     var spec = [b.madori, b.hirosa ? b.hirosa + '㎡' : '', year ? year + '年築（築' + age + '年）' : '',
